@@ -1,0 +1,240 @@
+/*
+ * Copyright 2026 konstantin@5277.ru
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+public class String {
+	private byte[] data;
+	private short offset;
+	private short capacity;
+	private boolean resizable = true;
+
+	public String(short capacity, boolean resizable) throws OutOfMemoryException {
+		this.capacity = capacity;
+		this.resizable = resizable;
+		data = new byte[capacity];
+	}
+
+	public String(cstr cString) throws OutOfMemoryException {
+		short length = cString.length;
+		if(0!=length) {
+			ensureCapacity(length);
+			Primitive.toBytes(cString, data, 0);
+			offset = length;
+		}
+	}
+
+	public String(byte[] arr, short _offset, short _length) {
+		if(null==arr) NullPointerException.throw();
+		if(arr.length<=(short)(_offset+_length)) BoundsException.throw();
+		if(0!=_length) {
+			ensureCapacity(_length);
+			Array.copy(arr,_offset,data,0,_length);
+			offset+=_length;
+		}
+	}
+
+	public void upper() {
+		//TODO
+	}
+
+	public void lower() {
+		//TODO
+	}
+
+	public void trim() {
+		//TODO
+	}
+
+	public boolean isBlank() {
+		//TODO
+		return false;
+	}
+
+	public void append(cstr cString) throws BoundsException, OutOfMemoryException {
+		short length = cString.length;
+		if(0!=length) {
+			ensureCapacity(length);
+			Primitive.toBytes(cString, data, offset);
+			offset+=length;
+		}
+	}
+
+
+/*	public void append(char[] arr, short arrOffset, short arrLength) {
+		if(null==arr) return;
+		short _length = arr.length;
+		if(0==_length) return;
+		if(arrOffset+arrLength>_length) BoundsException.throw();
+		ensureCapacity(arrLength);
+		Array.copy(arr, arrOffset, data, length, arrLength);
+		length+=arrLength;
+	}
+*/
+	public void append(String str) throws BoundsException, OutOfMemoryException {
+		if(null==str) return;
+		short length = str.getLength();
+		if(0==length) return;
+		ensureCapacity(length);
+		Array.copy(str.getBytes(), 0, data, offset, length);
+		offset+=length;
+	}
+
+	public void append(byte value) throws BoundsException, OutOfMemoryException {
+		ensureCapacity(3);
+		byte size = Primitive.toHuman(value, data, offset);
+		offset+=size;
+	}
+
+	public void append(short value) throws BoundsException, OutOfMemoryException {
+		ensureCapacity(5);
+		byte size = Primitive.toHuman(value, data, offset);
+		offset+=size;
+	}
+
+	public void append(int value) throws BoundsException, OutOfMemoryException {
+		ensureCapacity(10);
+		byte size = Primitive.toHuman(value, data, offset);
+		offset+=size;
+	}
+
+	public void append(char c) throws BoundsException, OutOfMemoryException {
+		ensureCapacity(1);
+		data[offset++] = (byte)c;
+	}
+
+	public void append(fixed value) {
+		ensureCapacity(7);
+		byte size = Primitive.toHuman(value, data, offset);
+		offset+=size;
+	}
+
+	public void append(boolean value) throws BoundsException, OutOfMemoryException {
+		append(value ? "true" : "false");
+	}
+
+	public void clear() {
+		if(resizable) {
+			data = null;
+			capacity = 0;
+		}
+		offset = 0;
+	}
+
+	byte[] getRaw() {
+		return data;
+	}
+
+	public boolean equals(String str) {
+		if(null==str) return false;
+		if(offset!=str.getLength()) return false;
+		if(0==offset) return true;
+		if(this.getClassId()==str.getClassId()) return true;
+		return Array.equals(data, str.getRaw(), offset);
+	}
+
+	public void insert(short index, String str) {
+		if(null==str) NullPointerException.throw();
+        if(index>offset) BoundsException.throw();
+		short length = str.getLength();
+        if(0==length) return;
+
+		boolean isSelfInsert = (this.getClassId()==str.getClassId());
+        byte[] srcData = str.getRaw();
+      	if(isSelfInsert) {
+            srcData = new byte[length];
+            Array.copy(data, 0, srcData, 0, length);
+        }
+
+        ensureCapacity(length);
+		if(offset-index>0) {
+			Array.copyBw(data, index, data, (short)(index+length), offset-index);
+		}
+		Array.copy(srcData, 0, data, index, length);
+        offset+=length;
+    }
+
+	public void insert(short index, cstr cString) {
+        if(index>offset) BoundsException.throw();
+		short length = cString.length;
+        if(0==length) return;
+
+        ensureCapacity(length);
+        if(offset-index>0) {
+			Array.copyBw(data, index, data, (short)(index+length), offset-index);
+		}
+		Primitive.toBytes(cString, data, index);
+        offset+=length;
+    }
+
+	public void insert(short index, char c) {
+        if(index>offset) BoundsException.throw();
+
+        ensureCapacity(1);
+		if(offset-index>0) {
+			Array.copyBw(data, index, data, (short)(index+1), offset-index);
+		}
+		data[index] = c;
+        offset++;
+    }
+
+	private void ensureCapacity(short needed) throws OutOfMemoryException, BoundsException {
+        if(0==needed) return;
+
+		short free = capacity - offset;
+		if(free<needed) {
+			if(!resizable) BoundsException.throw();
+			short newCapacity = (short)((short)(offset+needed)+15)&0xfff0;
+            byte[] newData = new byte[newCapacity];
+            if(null!=data) {
+            	Array.copy(data, 0, newData, 0, offset);
+            }
+            data = newData;
+            capacity = newCapacity;
+		}
+		return;
+    }
+
+	public void writeTo(OutputStream os) {
+		os.write(data, 0, offset);
+	}
+
+	public String substring(short start, short end) throws OutOfMemoryException, BoundsException {
+		if(end>offset || start>end) BoundsException.throw();
+        short len = end-start;
+        return new String(data, start, len);
+    }
+
+	public void setCharAt(short index, char c) throws BoundsException {
+		if(index>=offset) BoundsException.throw();
+		data[index] = c;
+	}
+
+	public char getCharAt(short index) throws BoundsException {
+		if(index>=offset) BoundsException.throw();
+		return (char)data[index];
+	}
+
+    public byte[] getBytes() {
+    	return data;
+    }
+
+    public short getLength() {
+    	return offset;
+    }
+
+    public boolean isEmpty() {
+    	return 0==offset;
+    }
+}

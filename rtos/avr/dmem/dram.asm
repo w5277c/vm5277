@@ -110,11 +110,19 @@ _OS_DRAM_FIND_FREE_CELLS:
 
 	LDI FLAGS,0x00											;Нулевой бит не найден
 	LDI_X 0x0000											;Начальное смещение в блоке памяти
-	LDI ACCUM_EL,0x08
+	LDI ACCUM_EL,OS_DRAM_BMASK_SIZE
 _OS_DRAM_FIND_FREE_CELLS__BYTELOOP:
 	LD RESULT,Y												;Получаем байт карты
 	CPI RESULT,0xff											;Пропускаем проверку бит, если все биты включены
 	BREQ _OS_DRAM_FIND_FREE_CELLS__BYTELOOP_IS_HI
+	CPI FLAGS,0x00											;Игнорируем проверку на ноль в карте, если это первый нулевой бит
+	BREQ _OS_DRAM_FIND_FREE_CELLS__SKIP_CHECK_BY_ZERO_BYTE
+	CPI TEMP_L,0x08											;Игнорируем, если нужно выделить менее 64 байт
+	CPC TEMP_H,C0x00
+	BRCS _OS_DRAM_FIND_FREE_CELLS__SKIP_CHECK_BY_ZERO_BYTE
+	CPI RESULT,0x00											;Если все биты выключены (свободны)
+	BREQ _OS_DRAM_FIND_FREE_CELLS__BYTELOOP_IS_LO
+_OS_DRAM_FIND_FREE_CELLS__SKIP_CHECK_BY_ZERO_BYTE:
 
 	LDI TEMP_EL,0x08										;Цикл из 8 бит
 _OS_DRAM_FIND_FREE_CELLS__BITLOOP:
@@ -143,9 +151,13 @@ _OS_DRAM_FIND_FREE_CELLS__BITLOOP_IS_NEXT:
 	BRNE _OS_DRAM_FIND_FREE_CELLS__BITLOOP
 	RJMP _OS_DRAM_FIND_FREE_CELLS__BYTELOOP_NEXT
 
+_OS_DRAM_FIND_FREE_CELLS__BYTELOOP_IS_LO:
+	SBIW TEMP_L,0x08										;Вычитаем 8 ячеек из необходимого размера
+	BREQ _OS_DRAM_FIND_FREE_CELLS__OK						;Если размер стал нулевым, то блок найден
+	RJMP PC+0x02
 _OS_DRAM_FIND_FREE_CELLS__BYTELOOP_IS_HI:
-	ADIW XL,0x08											;Смещаемся на 8 байт, так как цикл проверки бит был пропущен
 	LDI FLAGS,0x00											;Обрываем цепочку проверки длины блока нулевых битов
+	ADIW XL,0x08											;Смещаемся на 8 байт, так как цикл проверки бит был пропущен
 _OS_DRAM_FIND_FREE_CELLS__BYTELOOP_NEXT:
 ;	INC TEMP_H
 	ADIW YL,0x01

@@ -645,85 +645,87 @@ public interface Arithmetic {
 		}
 
 		if(rightIsConstant) {
-/* старый код, для оптимизации
+			long k = handler.action(cont, 0, null);	
+			int octetOffset = (int)k/8;
+
 			if(0<octetOffset) {
-					byte[] accRegs = Utils.getAccRegs(0x04);
-					for(int i=acc.getBytes()-1; i>=0; i--) {
-						int srcIdx = i-octetOffset;
-						if(0<=srcIdx) {
-							scope.append(new CGIAsmMv("mov", "r" + accRegs[i], "r" + accRegs[srcIdx]));
-						}
-						else {
-							scope.append(new CGIAsmLd("ldi", "r" + accRegs[i], "0"));
-						}
+				for(int index=resultSize-1; index>=0; index--) {
+					int srcIdx = index-octetOffset;
+					if(0<=srcIdx && srcIdx<=leftSize) {
+						cont.append(new CGIAsmMv("mov", "r" + leftRegs[index], "r" + leftRegs[srcIdx]));
+					}
+					else {
+						cont.append(new CGIAsmLd("ldi", "r" + leftRegs[index], "0"));
 					}
 				}
-*/
+				k=k-(octetOffset*8);
+			}
 
-			long k = handler.action(cont, 0, null);
-			if(1==k && 0x02>=resultSize) {
-				for(int index=0; index<resultSize; index++) {
-					cont.append(new CGIRAsm(index==0 ? "lsl" : "rol", "r"+leftRegs[index]));
+			if(0!=k) {
+				if(1==k && 0x02>=resultSize) {
+					for(int index=0; index<resultSize; index++) {
+						cont.append(new CGIRAsm(index==0 ? "lsl" : "rol", "r"+leftRegs[index]));
+					}
 				}
-			}
-			else if(0x01==leftSize) {
-				RTOSLibs.MATH_MUL8P2.setRequired();
-				if(Generator.REG_ACCUM_L!=leftRegs[0]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
-				}
-				cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_H, "0"));
-				cont.append(new CGIAsmCall(CALL_INSTR, "os_mul8p2_x" + (1<<k), true));
-			}
-			else if(0x02==leftSize) {
-				RTOSLibs.MATH_MUL16P2.setRequired();
-				if(Generator.REG_ACCUM_L!=leftRegs[0]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
-				}
-				if(2>leftSize) {
+				else if(0x01==leftSize) {
+					RTOSLibs.MATH_MUL8P2.setRequired();
+					if(Generator.REG_ACCUM_L!=leftRegs[0]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
+					}
 					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_H, "0"));
+					cont.append(new CGIAsmCall(CALL_INSTR, "os_mul8p2_x" + (1<<k), true));
 				}
-				else if(Generator.REG_ACCUM_H!=leftRegs[1]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_H, "r"+leftRegs[1]));
+				else if(0x02==leftSize) {
+					RTOSLibs.MATH_MUL16P2.setRequired();
+					if(Generator.REG_ACCUM_L!=leftRegs[0]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
+					}
+					if(2>leftSize) {
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_H, "0"));
+					}
+					else if(Generator.REG_ACCUM_H!=leftRegs[1]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_H, "r"+leftRegs[1]));
+					}
+					if(ovfChk) {
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EL, "0"));
+					}
+					cont.append(new CGIAsmCall(CALL_INSTR, "os_mul16p2_x" + (1<<k), true));
 				}
-				if(ovfChk) {
-					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EL, "0"));
-				}
-				cont.append(new CGIAsmCall(CALL_INSTR, "os_mul16p2_x" + (1<<k), true));
-			}
-			else {
-				RTOSLibs.MATH_MUL32P2.setRequired();
-				if(Generator.REG_ACCUM_L!=leftRegs[0]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
-				}
-				if(2>leftSize) {
-					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_H, "0"));
-				}
-				else if(Generator.REG_ACCUM_H!=leftRegs[1]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_H, "r"+leftRegs[1]));
-				}
-				if(3>leftSize) {
-					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EL, "0"));
-				}
-				else if(Generator.REG_ACCUM_EL!=leftRegs[2]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_EL, "r"+leftRegs[2]));
-				}
-				if(4>leftSize) {
-					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EH, "0"));
-				}
-				else if(Generator.REG_ACCUM_EH!=leftRegs[3]) {
-					cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_EH, "r"+leftRegs[3]));
-				}
-				
-				if(mState.isEnabled()) { // Сохраняем регистр REG_J8B_ATOM_MOVF если многопоточный режим
-					mState.setNotSafe();
-					cont.append(new CGIRAsm("push", "r"+Generator.REG_J8B_ATOM_MOVF));
-				}
-				if(ovfChk) { // Инициируем регистр, если необходима проверка на переполнение (см нативную функцию OS_MUL32P2_X...)
-					cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_J8B_ATOM_MOVF, "0"));
-				}
-				cont.append(new CGIAsmCall(CALL_INSTR, "os_mul32p2_x" + (1<<k), true));
-				if(mState.isEnabled()) { // Восстанавливаем регистр REG_J8B_ATOM_MOVF если многопоточный режим
-					cont.append(new CGIRAsm("pop", "r"+Generator.REG_J8B_ATOM_MOVF));
+				else {
+					RTOSLibs.MATH_MUL32P2.setRequired();
+					if(Generator.REG_ACCUM_L!=leftRegs[0]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_L, "r"+leftRegs[0]));
+					}
+					if(2>leftSize) {
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_H, "0"));
+					}
+					else if(Generator.REG_ACCUM_H!=leftRegs[1]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_H, "r"+leftRegs[1]));
+					}
+					if(3>leftSize) {
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EL, "0"));
+					}
+					else if(Generator.REG_ACCUM_EL!=leftRegs[2]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_EL, "r"+leftRegs[2]));
+					}
+					if(4>leftSize) {
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_ACCUM_EH, "0"));
+					}
+					else if(Generator.REG_ACCUM_EH!=leftRegs[3]) {
+						cont.append(new CGIAsmMv("mov", "r"+Generator.REG_ACCUM_EH, "r"+leftRegs[3]));
+					}
+
+					if(mState.isEnabled()) { // Сохраняем регистр REG_J8B_ATOM_MOVF если многопоточный режим
+						mState.setNotSafe();
+						cont.append(new CGIRAsm("push", "r"+Generator.REG_J8B_ATOM_MOVF));
+					}
+					if(ovfChk) { // Инициируем регистр, если необходима проверка на переполнение (см нативную функцию OS_MUL32P2_X...)
+						cont.append(new CGIAsmLd("ldi", "r"+Generator.REG_J8B_ATOM_MOVF, "0"));
+					}
+					cont.append(new CGIAsmCall(CALL_INSTR, "os_mul32p2_x" + (1<<k), true));
+					if(mState.isEnabled()) { // Восстанавливаем регистр REG_J8B_ATOM_MOVF если многопоточный режим
+						cont.append(new CGIRAsm("pop", "r"+Generator.REG_J8B_ATOM_MOVF));
+					}
 				}
 			}
 		}

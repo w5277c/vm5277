@@ -312,7 +312,7 @@ public class LiteralExpression extends ExpressionNode {
 		
 		if(toAccum) {
 			if(type.isString()) {
-				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), VarType.SHORT, new CGCells(cg.defineData(cg.genId(), -1, value).getLabel()), null, null);
+				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), VarType.SHORT, new CGCells(cg.defineData(cg.genId(), -1, value)), null, null);
 			}
 			else {
 				long v = type.isFixedPoint() ? getFixedValue() : getNumValue();

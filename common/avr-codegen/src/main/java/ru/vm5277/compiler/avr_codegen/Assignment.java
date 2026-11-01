@@ -33,6 +33,7 @@ import static ru.vm5277.common.cg.CGCells.Type.STACK;
 import static ru.vm5277.common.cg.CGCells.Type.STACK_FRAME;
 import static ru.vm5277.common.cg.CGCells.Type.STAT;
 import ru.vm5277.common.cg.CodeGenerator;
+import ru.vm5277.common.cg.DataSymbol;
 import ru.vm5277.common.cg.items.CGIAsm;
 import ru.vm5277.common.cg.items.CGIAsmCall;
 import ru.vm5277.common.cg.items.CGIAsmIReg;
@@ -807,12 +808,16 @@ public interface Assignment {
 					
 					switch(leftCells.getType()) {
 						case ACC:
-							if(0==index) cont.append(new CGIAsmLdLabel("ldi", "r" + accRegs[0], "low(" + (String)rightCells.getObject() + "*2)"));
-							if(1==index) cont.append(new CGIAsmLdLabel("ldi", "r" + accRegs[1], "high(" + (String)rightCells.getObject() + "*2)"));
+							if(0==index) cont.append(new CGIAsmLdLabel(	"ldi", "r" + accRegs[0],
+																		"low(" + ((DataSymbol)rightCells.getObject()).getLabel() + "*2)"));
+							if(1==index) cont.append(new CGIAsmLdLabel(	"ldi", "r" + accRegs[1],
+																		"high(" + ((DataSymbol)rightCells.getObject()).getLabel() + "*2)"));
 							break;
 						case REG:
-							if(0==index) cont.append(new CGIAsmLdLabel("ldi", "r" + leftCells.getId(0), "low(" + (String)rightCells.getObject() + "*2)"));
-							if(1==index) cont.append(new CGIAsmLdLabel("ldi", "r" + leftCells.getId(1), "high(" + (String)rightCells.getObject() + "*2)"));
+							if(0==index) cont.append(new CGIAsmLdLabel(	"ldi", "r" + leftCells.getId(0),
+																		"low(" + ((DataSymbol)rightCells.getObject()).getLabel() + "*2)"));
+							if(1==index) cont.append(new CGIAsmLdLabel(	"ldi", "r" + leftCells.getId(1),
+																		"high(" + ((DataSymbol)rightCells.getObject()).getLabel() + "*2)"));
 							break;
 						default:
 							throw new CompileException(info + " unsupported yet");
@@ -1276,6 +1281,7 @@ public interface Assignment {
 									cont.append(new CGIAsm("sbci", "r27,high(-" + rightCells.getId(0) + ")"));
 								}
 							}
+
 							if(leftIsFixed && !rightIsFixed) {
 								if(0!=index && index<rightSize) {
 									cont.append(new CGIRAsm("ld", "r" + leftCells.getId(index), "x+"));
@@ -1293,11 +1299,19 @@ public interface Assignment {
 								}
 							}
 							else {
+								if(0==index && 26==leftCells.getId(0)) {
+									cont.append(new CGIRAsm("ld", "r19", "x+"));
+								}
 								if(index<rightSize) {
-									cont.append(new CGIRAsm("ld", "r"+leftCells.getId(index), "x+"));
+									if(26!=leftCells.getId(index)) {
+										cont.append(new CGIRAsm("ld", "r"+leftCells.getId(index), "x" + (0==index ? "+" : "")));
+									}
 								}
 								else {
 									cont.append(new CGIAsmLd("ldi", "r"+leftCells.getId(index), "0"));
+								}
+								if(1==index && 26==leftCells.getId(0)) {
+									cont.append(new CGIAsmMv("mov", "r26", "r19"));
 								}
 							}
 							break;

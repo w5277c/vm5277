@@ -27,13 +27,7 @@ import ru.vm5277.common.Device;
 import ru.vm5277.common.ExcsThrowPoint;
 import ru.vm5277.common.LabelNames;
 import ru.vm5277.common.NativeBinding;
-import ru.vm5277.common.NumUtils;
 import ru.vm5277.common.lexer.Operator;
-import static ru.vm5277.common.lexer.Operator.BIT_AND;
-import static ru.vm5277.common.lexer.Operator.BIT_OR;
-import static ru.vm5277.common.lexer.Operator.BIT_XOR;
-import static ru.vm5277.common.lexer.Operator.MINUS;
-import static ru.vm5277.common.lexer.Operator.PLUS;
 import ru.vm5277.common.Pair;
 import ru.vm5277.common.compiler.Case;
 import ru.vm5277.common.cg.CodeGenerator;
@@ -41,7 +35,6 @@ import ru.vm5277.common.enums.RtosFeature;
 import ru.vm5277.common.enums.RTOSHaltMode;
 import ru.vm5277.common.StrUtils;
 import ru.vm5277.common.enums.RtosParam;
-import ru.vm5277.common.cg.CGActionHandler;
 import ru.vm5277.common.cg.CGArrCells;
 import ru.vm5277.common.cg.items.CGIAsm;
 import ru.vm5277.common.cg.items.CGIContainer;
@@ -49,13 +42,11 @@ import ru.vm5277.common.cg.items.CGIText;
 import ru.vm5277.common.cg.scopes.CGBlockScope;
 import ru.vm5277.common.cg.CGCells;
 import ru.vm5277.common.cg.DataSymbol;
-import ru.vm5277.common.cg.scopes.CGVarScope;
 import ru.vm5277.common.cg.RegPair;
 import ru.vm5277.common.cg.items.CGIAsmIReg;
 import ru.vm5277.common.cg.items.CGIAsmJump;
 import ru.vm5277.common.cg.items.CGIAsmLdLabel;
 import ru.vm5277.common.cg.items.CGItem;
-import ru.vm5277.common.cg.scopes.CGCellsScope;
 import ru.vm5277.common.cg.CGBranch;
 import ru.vm5277.common.cg.CGExcs;
 import ru.vm5277.common.cg.items.CGIAsmCall;
@@ -63,15 +54,12 @@ import ru.vm5277.common.cg.items.CGIAsmCondJump;
 import ru.vm5277.common.cg.items.CGIAsmLd;
 import ru.vm5277.common.cg.items.CGIAsmMv;
 import ru.vm5277.common.cg.items.CGIAsmSkipInstr;
-import ru.vm5277.common.cg.scopes.CGFieldScope;
 import ru.vm5277.common.cg.scopes.CGLabelScope;
 import ru.vm5277.common.cg.scopes.CGMethodScope;
 import ru.vm5277.common.cg.scopes.CGScope;
 import ru.vm5277.common.VarType;
-import ru.vm5277.common.cg.CGConstActionHandler;
 import ru.vm5277.common.cg.items.CGIMeta;
 import ru.vm5277.common.cg.items.CGIRAsm;
-import ru.vm5277.common.enums.J8BException;
 import ru.vm5277.common.exceptions.CompileException;
 import java.util.Stack;
 import static ru.vm5277.common.cg.CGCells.Type.ACC;
@@ -88,7 +76,6 @@ import static ru.vm5277.common.lexer.Operator.GTE;
 import static ru.vm5277.common.lexer.Operator.LT;
 import static ru.vm5277.common.lexer.Operator.LTE;
 import static ru.vm5277.common.lexer.Operator.NEQ;
-import static ru.vm5277.common.lexer.Operator.ROL;
 
 // Для исключения путаницы - используем Little endian, т.е. 256 будет представлено в памяти как 0x00,0x01, и в регистрах r16=0x00, r17=0x01
 // Сравнение числел выполняется от большего к меньшему т.е. адрес и номер регистра должен уменьшаться
@@ -512,12 +499,20 @@ public class Generator extends CodeGenerator {
 						cont.append(new CGIAsm("push", tmpReg));
 					}
 					break;
+				case HEAP_ALT:
+					cont.append(new CGIAsm("subi", "r26,low(-" + cells.getId(0) + ")"));
+					cont.append(new CGIAsm("sbci", "r27,high(-" + cells.getId(1) + ")"));
+					for(int i=0; i<size; i++) {
+						cont.append(new CGIAsmLd("ld", tmpReg, "x+"));
+						cont.append(new CGIRAsm("push", tmpReg));
+					}
+					break;
 				case LABEL:
 					//TODO ldi не может быть выполнена для j8b_atom, при этом мы не имеем ни одного гарантированно свободного регистра, что делать?
 					//* этот метод используется в разных местах кодогенерации, кроме вызова не нативного метода - в процедурах работы с массивами
-					cont.append(new CGIAsmLdLabel("ldi", tmpReg, "low(" + (String)cells.getObject() + "*2)"));
+					cont.append(new CGIAsmLdLabel("ldi", tmpReg, "low(" + ((DataSymbol)cells.getObject()).getLabel() + "*2)"));
 					cont.append(new CGIAsm("push", tmpReg));
-					cont.append(new CGIAsmLdLabel("ldi", tmpReg, "high(" + (String)cells.getObject() + "*2)"));
+					cont.append(new CGIAsmLdLabel("ldi", tmpReg, "high(" + ((DataSymbol)cells.getObject()).getLabel() + "*2)"));
 					cont.append(new CGIAsm("push", tmpReg));
 					break;
 				case STAT:
@@ -527,7 +522,7 @@ public class Generator extends CodeGenerator {
 					}
 					break;
 				default:
-					throw new CompileException("puch cells, unsupported cell type:" + cells.getType());
+					throw new CompileException("push cells, unsupported cell type:" + cells.getType());
 			}
 		}
 		
@@ -759,8 +754,8 @@ public class Generator extends CodeGenerator {
 		switch(cells.getType()) {
 			case LABEL:
 				if(leftIsFixed) throw new CompileException("COMPILER ERROR: Can't set label addr to fixed var");
-				scope.append(new CGIAsmLdLabel("ldi", "r" + registers[0x00], "low(" + (String)cells.getObject() + "*2)"));
-				scope.append(new CGIAsmLdLabel("ldi", "r" + registers[0x01], "high(" + (String)cells.getObject() + "*2)"));
+				scope.append(new CGIAsmLdLabel("ldi", "r" + registers[0x00], "low(" + ((DataSymbol)cells.getObject()).getLabel() + "*2)"));
+				scope.append(new CGIAsmLdLabel("ldi", "r" + registers[0x01], "high(" + ((DataSymbol)cells.getObject()).getLabel() + "*2)"));
 				break;
 			case ACC:
 				byte [] accRegs = Utils.getAccRegs(registers.length);
@@ -1216,10 +1211,10 @@ public class Generator extends CodeGenerator {
 			leftType = type;
 			
 			switch(op) {
-				case LT: op = Operator.GTE; break;
-				case LTE: op = Operator.GT; break;
-				case GT: op = Operator.LTE; break;
-				case GTE: op = Operator.LT; break;
+				case LT: op = Operator.GT; break;
+				case LTE: op = Operator.GTE; break;
+				case GT: op = Operator.LT; break;
+				case GTE: op = Operator.LTE; break;
 			}
 		}
 
@@ -2349,20 +2344,24 @@ public class Generator extends CodeGenerator {
 				break;
 			case ARGS:
 			case STACK_FRAME:
-				scope.append(new CGIAsmIReg('y', true, "r16", cells.getId(0), getCurBlockScope(scope), (CGBlockScope)cells.getObject(),
+				scope.append(new CGIAsmIReg('y', true, "r"+REG_ACCUM_L, cells.getId(0), getCurBlockScope(scope), (CGBlockScope)cells.getObject(),
 											CGCells.Type.ARGS==cells.getType()));
-				scope.append(new CGIAsmIReg('y', true, "r17", cells.getId(1), getCurBlockScope(scope), (CGBlockScope)cells.getObject(),
+				scope.append(new CGIAsmIReg('y', true, "r"+REG_ACCUM_H, cells.getId(1), getCurBlockScope(scope), (CGBlockScope)cells.getObject(),
 											CGCells.Type.ARGS==cells.getType()));
 				break;
 			case HEAP:
 				if(0x02==getRefSize()) {
-					scope.append(new CGIAsmIReg('z', true, "r16", cells.getId(0)));
-					scope.append(new CGIAsmIReg('z', true, "r17", cells.getId(1)));
+					scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_L, cells.getId(0)));
+					scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_H, cells.getId(1)));
 				}
 				break;
+			case STACK:
+				scope.append(new CGIRAsm("pop", "r"+REG_ACCUM_L));
+				scope.append(new CGIRAsm("pop", "r"+REG_ACCUM_H));
+				break;
 			case STAT:
-				scope.append(new CGIAsmLd("lds", "r16", "_OS_STAT_POOL" + cells.getId(0)));
-				scope.append(new CGIAsmLd("lds", "r17", "_OS_STAT_POOL" + cells.getId(1)));
+				scope.append(new CGIAsmLd("lds", "r"+REG_ACCUM_L, "_OS_STAT_POOL" + cells.getId(0)));
+				scope.append(new CGIAsmLd("lds", "r"+REG_ACCUM_H, "_OS_STAT_POOL" + cells.getId(1)));
 				break;
 			default:
 				throw new CompileException("Unsupported cell type:" + cells.getType());
@@ -2595,25 +2594,39 @@ public class Generator extends CodeGenerator {
 	@Override
 	public void exTypeIdToAcc(CGScope scope) throws CompileException {
 		acc.setSize(VarType.BYTE);
-		scope.append(new CGIAsmLd("lds", "r16", "_os_etrace_buffer+0x00"));
+		scope.append(new CGIAsmLd("lds", "r"+REG_ACCUM_L, "_os_etrace_buffer+0x00"));
 	}
 	@Override
 	public void exCodeToAcc(CGScope scope) throws CompileException {
 		acc.setSize(VarType.BYTE);
-		scope.append(new CGIAsmLd("lds", "r16", "_os_etrace_buffer+0x01"));
+		scope.append(new CGIAsmLd("lds", "r"+REG_ACCUM_L, "_os_etrace_buffer+0x01"));
 	}
 	@Override
 	public void exCodeToAccH(CGScope scope, long numValue) throws CompileException {
-		scope.append(new CGIAsmLd("ldi", "r17", Long.toString(numValue)));
+		scope.append(new CGIAsmLd("ldi", "r"+REG_ACCUM_H, Long.toString(numValue)));
 	}
-	
+	@Override
+	public void cstrLenToAcc(CGScope scope, CGCells cells) throws CompileException {
+		if(VERBOSE_LO<=verbose) scope.append(new CGIText(";cstrLenToAcc, cells:" + cells.toString()));
+		RTOSLibs.CSTR_LEN.setRequired();
+		cellsToCells(scope, new CGCells(CGCells.Type.ACC), VarType.SHORT, cells, VarType.SHORT, null);
+		scope.append(new CGIAsmCall(CALL_INSTR, "j8bproc_cstr_len", true));
+	}
 	@Override
 	public void classIdToAcc(CGScope scope, CGCells refCells) throws CompileException {
 		acc.setBytes(refSize);
 		if(VERBOSE_LO <= verbose) scope.append(new CGIText(";classIdToAcc, cells:" + refCells.toString()));
 		if(CGCells.Type.HEAP==refCells.getType()) {
-			scope.append(new CGIAsmIReg('z', true, "r16", refCells.getId(0)));
-			scope.append(new CGIAsmIReg('z', true, "r17", refCells.getId(1)));
+			scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_L, refCells.getId(0)));
+			scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_H, refCells.getId(1)));
+		}
+		else if(CGCells.Type.ARGS==refCells.getType() || CGCells.Type.STACK_FRAME==refCells.getType()) {
+			scope.append(new CGIAsmIReg('y', true, "r"+REG_ACCUM_L, refCells.getId(0),
+						getCurBlockScope(scope), (CGBlockScope)refCells.getObject(),
+						CGCells.Type.ARGS==refCells.getType()));
+			scope.append(new CGIAsmIReg('y', true, "r"+REG_ACCUM_H, refCells.getId(1),
+						getCurBlockScope(scope), (CGBlockScope)refCells.getObject(),
+						CGCells.Type.ARGS==refCells.getType()));
 		}
 		else {
 			throw new CompileException("classIdToAcc - unsupported cells type:" + refCells.getType());
@@ -2626,8 +2639,8 @@ public class Generator extends CodeGenerator {
 		if(VERBOSE_LO <= verbose) scope.append(new CGIText(";classTypeIdToAcc, cells:" + refCells.toString()));
 		if(CGCells.Type.HEAP==refCells.getType()) {
 			RTOSLibs.CLASS_TYPEID.setRequired();
-			scope.append(new CGIAsmIReg('z', true, "r16", refCells.getId(0)));
-			scope.append(new CGIAsmIReg('z', true, "r17", refCells.getId(1)));
+			scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_L, refCells.getId(0)));
+			scope.append(new CGIAsmIReg('z', true, "r"+REG_ACCUM_H, refCells.getId(1)));
 			scope.append(new CGIAsmCall(CALL_INSTR, "j8bproc_class_typeid", true));
 		}
 		else {

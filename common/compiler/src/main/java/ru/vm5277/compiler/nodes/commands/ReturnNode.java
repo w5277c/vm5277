@@ -125,7 +125,9 @@ public class ReturnNode extends CommandNode {
 		if(result) {
 			// Получаем тип возвращаемого значения метода
 			type = methodScope.getSymbol().getType();
-
+			if(null==type) {
+				type = VarType.VOID;
+			}
 			// Проверяем соответствие возвращаемого значения
 			if(null==expr) { // return без значения
 				if(!type.isVoid()) {
@@ -205,7 +207,17 @@ public class ReturnNode extends CommandNode {
 				expr.codeGen(cg, false, excs);
 			}
 			else {
-				if(CodegenResult.RESULT_IN_ACCUM!=expr.codeGen(cg, true, excs)) {
+				Object obj = expr.codeGen(cg, true, excs);
+				if(obj==CodegenResult.RESULT_IN_ACCUM) {
+					
+				}
+				else if(obj==CodegenResult.RESULT_IN_FLAG) {
+					cg.boolFlagCond(expr.getCGScope(), false, branch);
+				}
+				else if(obj==CodegenResult.RESULT_IN_INV_FLAG) {
+					cg.boolFlagCond(expr.getCGScope(), true, branch);
+				}
+				else {
 					throw new CompileException("Accum not used for operand:" + expr);
 				}
 			}

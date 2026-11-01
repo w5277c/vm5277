@@ -25,7 +25,7 @@
 		<vm5277.common.version>0.4.0</vm5277.common.version>
 		<vm5277.stub-codegen.version>0.3.1</vm5277.stub-codegen.version>
 		<vm5277.avr-assembler.version>0.3.3</vm5277.avr-assembler.version>
-		<vm5277.avr-codegen.version>0.6.0</vm5277.avr-codegen.version>
+		<vm5277.avr-codegen.version>0.6.1</vm5277.avr-codegen.version>
 		<vm5277.compiler.version>0.8.0</vm5277.compiler.version>
 		<vm5277.lsp-server.version>0.3.0</vm5277.lsp-server.version>
 		<vm5277.maven-tools.version>0.2.1</vm5277.maven-tools.version>

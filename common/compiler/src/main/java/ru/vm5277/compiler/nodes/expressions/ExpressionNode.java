@@ -33,6 +33,8 @@ import ru.vm5277.common.cg.CodeGenerator;
 import ru.vm5277.common.cg.scopes.CGScope;
 import ru.vm5277.common.lexer.TokenType;
 import ru.vm5277.common.VarType;
+import ru.vm5277.common.cg.CGCells;
+import ru.vm5277.common.cg.scopes.CGCellsScope;
 import ru.vm5277.common.enums.OptimizationType;
 import ru.vm5277.common.exceptions.CompileException;
 import static ru.vm5277.compiler.Main.debugAST;
@@ -1373,6 +1375,10 @@ public class ExpressionNode extends AstNode {
 	
 	public String getFullInfo() {
 		return toString();
+	}
+
+	public CGCells getCells() {
+		return ((CGCellsScope)symbol.getCGScope()).getCells();
 	}
 	
 	@Override

@@ -54,7 +54,7 @@ public class ForNode extends CommandNode {
 	private	BlockScope		forScope;
 	private	BlockScope		bodyScope;
 	private	BlockScope		elseScope;
-	private	CGScope			jumpNext		= new CGScope();
+	private	CGScope			jumpNext;
 	private	CGBranch		branch;
 	private	boolean			alwaysTrue;
 	private	boolean			alwaysFalse;
@@ -338,6 +338,8 @@ public class ForNode extends CommandNode {
 			}
 		}
 		// Помещаем блок для будущей генерации jump на новую итерацию
+		//TODO нужно отказаться от jumpNext
+		jumpNext = new CGScope(); //postAnalyze может вызываться множество раз и каждый раз будет добавляться в новый scope
 		cgScope.append(jumpNext);
 		// Помещаем метку else блока
 		cgScope.append(((CGLoopBlockScope)cgScope).getElseLbScope());

@@ -38,7 +38,7 @@ public class DS1302 implements TimeDateDevice, RtosDriver {
 		Gpio.setLow(cePort);
 		Gpio.modeOut(cePort);
 
-		iface = new SpiSwHd(dataPort, clkPort, true, 1, false, false, true);
+		iface = new SpiSwHd(dataPort, dataPort, clkPort, true, 1, false, false, true);
 
 		read();
 	}

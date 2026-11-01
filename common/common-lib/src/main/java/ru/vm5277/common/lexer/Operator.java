@@ -31,7 +31,7 @@ public enum Operator {
 	BIT_AND("&"), BIT_OR("|"), BIT_XOR("^"), BIT_NOT("~"), SHL("<<"), SHR(">>"),
 	// Присваивание (простое и составное)
 	ASSIGN("="), PLUS_ASSIGN("+="), MINUS_ASSIGN("-="), MULT_ASSIGN("*="), DIV_ASSIGN("/="), MOD_ASSIGN("%="), BIT_AND_ASSIGN("&="), BIT_OR_ASSIGN("|="),
-	BIT_XOR_ASSIGN("^="), BIT_NOT_ASSIGN("~="), SHL_ASSIGN("<<="), SHR_ASSIGN(">>="), ROR(">>["), ROL("]<<"),
+	BIT_XOR_ASSIGN("^="), BIT_NOT_ASSIGN("~="), SHL_ASSIGN("<<="), SHR_ASSIGN(">>="), ROR("+>>"), ROL("<<+"),
 	// Тернарный и instanceof
 	TERNARY("?"), IS("is"), INSTANCEOF("instanceof"),
 	// Ссылка на метод

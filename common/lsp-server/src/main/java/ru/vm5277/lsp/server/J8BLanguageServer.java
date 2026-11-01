@@ -123,7 +123,7 @@ public class J8BLanguageServer extends LanguageServer {
 			if(null==toolkitPath) return;
 			if(!Files.exists(runtimePath)) return;
 
-			Instance inst = new Instance(toolkitPath, runtimePath, new MessageContainer(1, true, true), 4);
+			Instance inst = new Instance(toolkitPath, runtimePath, null, new MessageContainer(1, true, true), 4);
 			ASTParser parser = new ASTParser(inst, runtimePath);
 			try {
 				parser.parse(null, true, false);
@@ -152,7 +152,7 @@ public class J8BLanguageServer extends LanguageServer {
 				
 				Lexer lexer = new Lexer(LexerType.J8B, file, null, 4, false);
 				Path path = Paths.get(filePath);
-				Instance inst = new Instance(toolkitPath, runtimePath, new MessageContainer(Integer.MAX_VALUE, false, true), 4);
+				Instance inst = new Instance(toolkitPath, runtimePath, null, new MessageContainer(Integer.MAX_VALUE, false, true), 4);
 				ASTParser parser = new ASTParser(inst, path.getParent());
 				try {
 					parser.parse(lexer.getTokens(), false, false);

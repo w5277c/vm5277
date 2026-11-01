@@ -25,4 +25,5 @@ public interface I2cMaster extends RtosHalfDuplexIface, RtosDriver, Closeable {
 
 	public byte getAddr();
 	public void setAddr(byte addr);
+	public I2cFreq getFreq();
 }

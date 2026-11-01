@@ -26,33 +26,33 @@ class Main {
 		byte b3; b3=0;
 		final byte b4=0;
 
-		System.out("\nСложение с переполнением" + " вне обработчика искючения" + "(статика): " + (b1+0xffffffff));
-		System.out("\nСложение с переполнением" + " вне обработчика искючения" + "(runtime): " + (b2+0xffffffff));
+		System.out("\nСложение с переполнением" + " вне обработчика исключения" + "(статика): " + (b1+0xffffffff));
+		System.out("\nСложение с переполнением" + " вне обработчика исключения" + "(runtime): " + (b2+0xffffffff));
 		try {
-			System.out("\nСложение с переполнением" + " в обработчике искючения" + "(статика): " + (b1+0xffffffff));
+			System.out("\nСложение с переполнением" + " в обработчике исключения" + "(статика): " + (b1+0xffffffff));
 		}
 		catch(MathOverflowException ex) {
 			System.out("MathOverflowException");
 		}
 		try {
-			System.out("\nСложение с переполнением" + " в обработчике искючения" + "(runtime): " + (b2+0xffffffff));
+			System.out("\nСложение с переполнением" + " в обработчике исключения" + "(runtime): " + (b2+0xffffffff));
 		}
 		catch(MathOverflowException ex) {
 			System.out("MathOverflowException");
 		}
 
-		System.out("\nДеление на 0 вне обработчика искючения(статика): " + (b1/0));
-		System.out("\nДеление на 0 вне обработчика искючения(статика): " + (b1/b4));
-		System.out("\nДеление на 0" + " вне обработчика искючения" + "(runtime): " + (b1/b3));
+		System.out("\nДеление на 0 вне обработчика исключения(статика): " + (b1/0));
+		System.out("\nДеление на 0 вне обработчика исключения(статика): " + (b1/b4));
+		System.out("\nДеление на 0" + " вне обработчика исключения" + "(runtime): " + (b1/b3));
 		try {
-			System.out("\nДеление на 0 в обработчике искючения(статика): " + (b1/0));
+			System.out("\nДеление на 0 в обработчике исключения(статика): " + (b1/0));
 		}
 		catch(DivByZeroException ex) {
 			System.out("DivByZeroException");
 		}
 
 		try {
-			System.out("\nДеление на 0" + " в обработчике искючения" + "(runtime): " + (b1/b3));
+			System.out("\nДеление на 0" + " в обработчике исключения" + "(runtime): " + (b1/b3));
 		}
 		catch(DivByZeroException ex) {
 			System.out("DivByZeroException");
@@ -67,7 +67,7 @@ class Main {
 			System.out("IOException");
 		}
 
-		System.out("\nОбрабчик MathException для for(byte f=5;0xfe!=f;f--):");
+		System.out("\nОбработчик MathException для for(byte f=5;0xfe!=f;f--):");
 		try {
 			for(byte f=5;0xfe!=f;f--) {
 				System.out(f + ' ');
@@ -78,7 +78,7 @@ class Main {
 			System.out("\nMathException, typeId:" + ex.typeId() + ", code:" + ex.code());
 		}
 
-		System.out("\nВызов цепочки методов, с сгенерацией TestException с кодом CODE_SECOND: ");		
+		System.out("\nВызов цепочки методов, с генерацией TestException с кодом CODE_SECOND: ");
 		try {
 			method1();
 		}

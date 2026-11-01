@@ -33,7 +33,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.Stack;
 import ru.vm5277.common.Device;
 import ru.vm5277.common.ExcsThrowPoint;
 import ru.vm5277.common.ImplementInfo;
@@ -162,7 +161,7 @@ public abstract class CodeGenerator extends CGScope {
 			}
 		}
 		
-		DataSymbol ds = new DataSymbol("j8bD" + resId, size, obj);
+		DataSymbol ds = new DataSymbol(resId, "j8bD" + resId, size, obj);
 		flashData.put(resId, ds);
 		if(obj instanceof String) { //TODO расширить и для других объектов
 			flashStrings.put((String)obj, resId);
@@ -185,7 +184,7 @@ public abstract class CodeGenerator extends CGScope {
 	public abstract void cellsToArrReg(CGScope cgScope, CGCells cells) throws CompileException;
 	public abstract void arrSizetoAcc(CGScope cgScope, boolean exactlyArray) throws CompileException;
 	public abstract void accToArrReg(CGScope scope) throws CompileException;
-	
+	public abstract void cstrLenToAcc(CGScope scope, CGCells cells) throws CompileException;
 	public abstract void setHeapReg(CGScope scope, CGCells cells) throws CompileException;
 	public abstract void cellsAction(CGScope scope, CGCells leftCells, VarType leftType, Operator op, CGCells rightCells, VarType rightType, VarType castType, CGExcs excs) throws CompileException;
 	public abstract void cellsCpCells(CGScope scope, CGCells leftCells, VarType leftType, CGCells rightCells, VarType rigthType, Operator op, boolean isNot, boolean isOr, CGBranch branchScope) throws CompileException;

@@ -57,4 +57,5 @@ public class I2cMasterHw implements I2cMaster {
 	public native void init();
 	public native void comm();
 	@Override public native void close();
+	@Override public I2cFreq getFreq() {return freq;}
 }

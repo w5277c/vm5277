@@ -329,80 +329,13 @@ public class ArithmeticExpression extends BinaryExpression {
 				cgScope.swap(expr1.getCGScope(), expr2.getCGScope());
 			}
 		}
-
-/*		try { //Пытаемся оптимизировать, пока просто набросок
-			if(	null!=rightExpr.getSymbol() && null!=rightExpr.getSymbol().getCGScope() &&
-				rightExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells() &&
-				null!=leftExpr.getSymbol() && null!=leftExpr.getSymbol().getCGScope() &&
-				leftExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells()) {
-
-				expr1.getCGScope().setParent(cgScope);
-				expr2.getCGScope().setParent(cgScope);
-
-				rightExpr.codeGen(cg, false, excs);
-				leftExpr.codeGen(cg, false, excs);
-				cg.cellsOpCells(cgScope,
-								((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, operator,
-								((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType);
-				return result;
-			}
-			else if(null!=rightExpr.getSymbol() && null!=rightExpr.getSymbol().getCGScope() && rightExpr.getSymbol().getCGScope() instanceof CGCellsScope &&
-					null!=((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells()) {
-
-				expr1.getCGScope().setParent(cgScope);
-				expr2.getCGScope().setParent(cgScope);
-				// Определяем максмальный размер операнда
-				int size = (leftType.getSize()>rightType.getSize() ? leftType.getSize() : rightType.getSize());
-				rightExpr.codeGen(cg, false, excs);
-				expr1.getCGScope().setParent(cgScope);
-				expr2.getCGScope().setParent(cgScope);
-
-				if(leftExpr instanceof LiteralExpression) {
-					CGCells leftCells = new CGCells(CGCells.Type.CONST, size);
-					leftCells.setConst(leftType.isFixedPoint() ? ((LiteralExpression)leftExpr).getFixedValue() : ((LiteralExpression)leftExpr).getNumValue());
-					cg.cellsOpCells(cgScope, leftCells, leftType, operator, ((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType);
-					return result;
-				}
-				if(CodegenResult.RESULT_IN_ACCUM==leftExpr.codeGen(cg, true, excs)) {
-					cg.cellsOpCells(cgScope, new CGCells(CGCells.Type.ACC, size), leftType, operator,
-									((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType);
-					return result;
-				}
-			}
-			else if(null!=leftExpr.getSymbol() && null!=leftExpr.getSymbol().getCGScope() && leftExpr.getSymbol().getCGScope() instanceof CGCellsScope &&
-					null!=((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells()) {
-
-				expr1.getCGScope().setParent(cgScope);
-				expr2.getCGScope().setParent(cgScope);
-
-				// Определяем максмальный размер операнда
-				int size = (leftType.getSize()>rightType.getSize() ? leftType.getSize() : rightType.getSize());
-				leftExpr.codeGen(cg, false, excs);
-				if(rightExpr instanceof LiteralExpression) {
-					CGCells rightCells = new CGCells(CGCells.Type.CONST, size);
-					rightCells.setConst(rightType.isFixedPoint() ? ((LiteralExpression)rightExpr).getFixedValue() : ((LiteralExpression)rightExpr).getNumValue());
-					cg.cellsOpCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, operator, rightCells, rightType);
-					return result;
-				}
-				if(CodegenResult.RESULT_IN_ACCUM==rightExpr.codeGen(cg, true, excs)) {
-					cg.cellsOpCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, operator,
-									new CGCells(CGCells.Type.ACC, size), rightType);
-					return result;
-				}
-			}
-		}
-		catch(Exception ex) {
-			System.out.println("TODO:" + ex.getMessage());
-		}*/
-
 		//================ VarFieldExpression ================================
 		if(expr2 instanceof VarFieldExpression) {
 			if(CodegenResult.RESULT_IN_ACCUM!=expr1.codeGen(cg, true, excs)) {
 				throw new CompileException("Accum not used for operand:" + expr1);
 			}
 			expr2.codeGen(cg, false, excs);
-			cg.cellsAction(	cgScope, new CGCells(CGCells.Type.ACC), expr1.getType(), operator, ((CGCellsScope)expr2.getSymbol().getCGScope()).getCells(),
-							expr2.getType(), cast, excs);
+			cg.cellsAction(	cgScope, new CGCells(CGCells.Type.ACC), expr1.getType(), operator, expr2.getCells(), expr2.getType(), cast, excs);
 		}
 		//================ LiteralExpression ================================
 		else if(expr2 instanceof LiteralExpression) {

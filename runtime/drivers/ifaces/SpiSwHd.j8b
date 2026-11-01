@@ -25,9 +25,10 @@ public class SpiSwHd implements RtosHalfDuplexIface, RtosDriver {
 	private short clkOutReg;
 	private short dataOutReg;
 	private short dataInReg;
-	private short dataDirReg;
-	private byte dataPort;
-	private byte clkPort;
+	private short dataDirReg = 0xffff;
+	private byte dataInPin;
+	private byte dataOutPin;
+	private byte clkPin;
 	private	boolean fastMode;
 	private byte delay;
 	private	boolean cpol;
@@ -35,26 +36,34 @@ public class SpiSwHd implements RtosHalfDuplexIface, RtosDriver {
 	private boolean lsbFirst;
 	private boolean busy;
 
-//	public SpiSwHd(byte dataPort, byte clkPort) { TODO
-//		this(dataPort, clkPort, false, 1, true, true);
-//	}
-
-	public SpiSwHd(byte dataPort, byte clkPort, boolean fastMode, byte delay, boolean cpol, boolean cpha, boolean lsbFirst) {
-		this.dataPort = dataPort;
-		this.clkPort = clkPort;
+/*	public SpiSwHd(byte dataPin, byte clkPin) {
+		this(dataPin, dataPin, clkPin, true, 0, true, true, true);
+	}
+	public SpiSwHd(byte dataInPin, byte dataOutPin, byte clkPin) {
+		this(dataInPin, dataOutPin, clkPin, true, 0, true, true, true);
+	}
+	public SpiSwHd(byte dataPin, byte clkPin, boolean fastMode, byte delay, boolean cpol, boolean cpha, boolean lsbFirst) {
+		this(dataPin, dataPin, clkPin, fastMode, delay, cpol, cpha, lsbFirst);
+	}*/
+	public SpiSwHd(byte dataInPin, byte dataOutPin, byte clkPin, boolean fastMode, byte delay, boolean cpol, boolean cpha, boolean lsbFirst) {
+		this.dataInPin = dataInPin;
+		this.dataOutPin = dataOutPin;
+		this.clkPin = clkPin;
 		this.fastMode = fastMode;
 		this.delay = delay;
 		this.cpol = cpol;
 		this.cpha = cpha;
 		this.lsbFirst = lsbFirst;
 
-		Gpio.set(clkPort, cpol);
-		Gpio.modeOut(clkPort);
+		Gpio.set(clkPin, cpol);
+		Gpio.modeOut(clkPin);
 
-		clkOutReg = RtosCore.getIORegOutput(clkPort);
-		dataOutReg = RtosCore.getIORegOutput(dataPort);
-		dataInReg = RtosCore.getIORegInput(dataPort);
-		dataDirReg = RtosCore.getIORegDirection(dataPort);
+		clkOutReg = RtosCore.getIORegOutput(clkPin);
+		dataOutReg = RtosCore.getIORegOutput(dataOutPin);
+		dataInReg = RtosCore.getIORegInput(dataInPin);
+		if(dataInPin==dataOutPin) {
+			dataDirReg = RtosCore.getIORegDirection(dataInPin);
+		}
 	}
 
 	@Override
@@ -65,7 +74,7 @@ public class SpiSwHd implements RtosHalfDuplexIface, RtosDriver {
 		if(fastMode) RtosDispatcher.lock();
 
 		if(null!=sendBuf && 0!=sendLen) {
-			RtosCore.setIORegHigh(dataDirReg);
+			if(0xffff!=dataDirReg) RtosCore.setIORegHigh(dataDirReg);
 			for(short bytePos=0; bytePos<sendLen; bytePos++) {
 				byte octet = sendBuf[bytePos];
 				for(byte bitPos=0; bitPos<8; bitPos++) {
@@ -93,7 +102,7 @@ public class SpiSwHd implements RtosHalfDuplexIface, RtosDriver {
 		}
 
 		if(null!=recvBuf && 0!=recvLen) {
-			RtosCore.setIORegLow(dataDirReg);
+			if(0xffff!=dataDirReg) RtosCore.setIORegLow(dataDirReg);
 			for(short bytePos=0; bytePos<recvLen; bytePos++) {
 				byte octet = 0;
 				for(byte bitPos=0; bitPos<8; bitPos++) {
@@ -123,12 +132,32 @@ public class SpiSwHd implements RtosHalfDuplexIface, RtosDriver {
 			}
 		}
 		else {
-			RtosCore.setIORegLow(dataDirReg);
+			if(0xffff!=dataDirReg) RtosCore.setIORegLow(dataDirReg);
 		}
 
 		if(fastMode) RtosDispatcher.unlock();
 
 		busy = false;
 		return null==recvBuf ? (short)0 : recvLen;
+	}
+
+	public void setFastMode(boolean fastMode) {
+		this.fastMode = fastMode;
+	}
+
+	public void setDelay(byte delay) {
+		this.delay = delay;
+	}
+	
+	public byte getDataInPin() {
+		return dataInPin;
+	}
+
+	public byte getDataOutPin() {
+		return dataOutPin;
+	}
+
+	public byte getClkPin() {
+		return clkPin;
 	}
 }

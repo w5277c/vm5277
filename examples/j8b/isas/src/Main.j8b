@@ -98,7 +98,5 @@ class Main {
 		else {
 			System.out("\nnum типа Object не наследован от Integer");
 		}
-		
-		System.out("\ndone");
 	}
 }

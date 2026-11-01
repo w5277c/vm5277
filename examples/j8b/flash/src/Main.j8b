@@ -18,6 +18,9 @@ class Main {
 	@FlashData({'v','m',0x35,0x32,0x37,0x37,0x00})
 	private static final FlashData DATA;
 
+	@FlashResource("resource.txt")
+	private static final FlashData RES_DATA;
+
 	public static void main() {
 		byte[] arr = new byte[7];
 		try {
@@ -35,6 +38,16 @@ class Main {
 		}
 		catch(NativeException ex) {
 			System.out(ex);
+		}
+
+		System.out('\n');
+
+		try {
+			for(short i=0; i<FlashData.getSize(RES_DATA); i++) {
+				System.out((char)FlashData.readByte(RES_DATA,i));
+			}
+		}
+		catch(NativeException ex) {
 		}
 	}
 }

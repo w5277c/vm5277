@@ -174,21 +174,18 @@ public class ComparisonExpression extends BinaryExpression {
 		}
 
 		if(	null!=rightExpr.getSymbol() && null!=rightExpr.getSymbol().getCGScope() &&
-			rightExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells() &&
+			rightExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=rightExpr.getCells() &&
 			null!=leftExpr.getSymbol() && null!=leftExpr.getSymbol().getCGScope() &&
-			leftExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells()) {
+			leftExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=leftExpr.getCells()) {
 
 			rightExpr.codeGen(cg, false, excs);
 			leftExpr.codeGen(cg, false, excs);
-			cg.cellsCpCells(cgScope,
-							((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType,
-							((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType,
-							operator, isInvert, opOr, (CGBranch)branch);
+			cg.cellsCpCells(cgScope, leftExpr.getCells(), leftType,rightExpr.getCells(), rightType, operator, isInvert, opOr, (CGBranch)branch);
 			releaseVars(cg);
 			return result;
 		}
 		else if(null!=rightExpr.getSymbol() && null!=rightExpr.getSymbol().getCGScope() && rightExpr.getSymbol().getCGScope() instanceof CGCellsScope &&
-				null!=((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells()) {
+				null!=rightExpr.getCells()) {
 
 			// Определяем максмальный размер операнда
 			int size = (leftType.getSize()>rightType.getSize() ? leftType.getSize() : rightType.getSize());
@@ -197,24 +194,19 @@ public class ComparisonExpression extends BinaryExpression {
 			if(leftExpr instanceof LiteralExpression) {
 				LiteralExpression le = (LiteralExpression)leftExpr;
 				CGCells leftCells = new CGCells(leftType.isFixedPoint() ? le.getFixedValue() : le.getNumValue());
-				cg.cellsCpCells(cgScope,
-								leftCells, leftType,
-								((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType,
-								operator, isInvert, opOr, (CGBranch)branch);
+				cg.cellsCpCells(cgScope, leftCells, leftType, rightExpr.getCells(), rightType, operator, isInvert, opOr, (CGBranch)branch);
 				releaseVars(cg);
 				return result;
 			}
 			if(CodegenResult.RESULT_IN_ACCUM==leftExpr.codeGen(cg, true, excs)) {
-				cg.cellsCpCells(cgScope,
-								new CGCells(CGCells.Type.ACC, size), leftType,
-								((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType,
-								operator, isInvert, opOr, (CGBranch)branch);
+				cg.cellsCpCells(cgScope, new CGCells(CGCells.Type.ACC, size), leftType, rightExpr.getCells(), rightType, operator, isInvert, opOr,
+								(CGBranch)branch);
 				releaseVars(cg);
 				return result;
 			}
 		}
 		else if(null!=leftExpr.getSymbol() && null!=leftExpr.getSymbol().getCGScope() && leftExpr.getSymbol().getCGScope() instanceof CGCellsScope &&
-				null!=((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells()) {
+				null!=leftExpr.getCells()) {
 
 			// Определяем максмальный размер операнда
 			int size = (leftType.getSize()>rightType.getSize() ? leftType.getSize() : rightType.getSize());
@@ -222,16 +214,13 @@ public class ComparisonExpression extends BinaryExpression {
 			if(rightExpr instanceof LiteralExpression) {
 				LiteralExpression le = (LiteralExpression)rightExpr;
 				CGCells rightCells = new CGCells(rightType.isFixedPoint() ? le.getFixedValue() : le.getNumValue());
-				cg.cellsCpCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, rightCells, rightType, operator,
-								isInvert, opOr, (CGBranch)branch);
+				cg.cellsCpCells(cgScope, leftExpr.getCells(), leftType, rightCells, rightType, operator, isInvert, opOr, (CGBranch)branch);
 				releaseVars(cg);
 				return result;
 			}
 			if(CodegenResult.RESULT_IN_ACCUM==rightExpr.codeGen(cg, true, excs)) {
-				cg.cellsCpCells(cgScope,
-								((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType,
-								new CGCells(CGCells.Type.ACC, size), rightType,
-								operator, isInvert, opOr, (CGBranch)branch);
+				cg.cellsCpCells(cgScope,leftExpr.getCells(), leftType, new CGCells(CGCells.Type.ACC, size), rightType, operator, isInvert, opOr,
+								(CGBranch)branch);
 				releaseVars(cg);
 				return result;
 			}
@@ -258,6 +247,20 @@ public class ComparisonExpression extends BinaryExpression {
 				return result;
 			}
 		}
-		throw new CompileException("Unsupported expression:" + getFullInfo());
+		// Действуем через аккумулятор
+		int size = leftType.getSize() > rightType.getSize() ? leftType.getSize() : rightType.getSize();
+		if(CodegenResult.RESULT_IN_ACCUM!=expr2.codeGen(cg, true, excs)) {
+			throw new CompileException("Accum not used for operand:" + expr2);
+		}
+		cg.pushAccBE(expr2.getCGScope(), size, false);
+
+		if(CodegenResult.RESULT_IN_ACCUM!=expr1.codeGen(cg, true, excs)) {
+			throw new CompileException("Accum not used for operand:" + expr1);
+		}					
+		cg.cellsCpCells(cgScope, new CGCells(CGCells.Type.ACC, size), leftType, new CGCells(CGCells.Type.STACK, size), null, operator,
+						isInvert, opOr, (CGBranch)branch);
+
+		releaseVars(cg);
+		return result;
 	}
 }

@@ -234,6 +234,8 @@ public class VarFieldExpression extends ExpressionNode {
 			}
 		}
 		
+		symbol.setAccessed(getSN());
+		
 		debugAST(this, POST, false, result, getFullInfo());
 		return result;
 	}
@@ -248,9 +250,13 @@ public class VarFieldExpression extends ExpressionNode {
 	@Override
 	public Object codeGen(CodeGenerator cg, boolean toAccum, CGExcs excs) throws CompileException {
 		if(disabled) return null;
-		
+
 		depCodeGen(cg, symbol, scope, excs);
-		
+
+		if(isInliningMode) {
+			symbol.setCGScope((CGCellsScope)(((AstHolder)symbol).getNode().getCGScope()));
+		}
+
 		// Если это аргумент, то помечаем в вызываемом методе его использование
 		// Необходимо чтобы кодогенератор знал используются ли вообще аргументы
 		// Если не используются (а также не используются переменные) то можно не инициализировать работу со стек фреймом в методе
@@ -263,29 +269,28 @@ public class VarFieldExpression extends ExpressionNode {
 
 		if(cgDone) return null;
 		cgDone = true;
-		
+
 		debugAST(this, CODEGEN, true, getFullInfo());
 		
 		VarType castType = cg._getAcc().pullCast();
 		
+		boolean accSetSkip = false;
 		if(null!=targetExpr) {
 			targetExpr.codeGen(cg, false, excs);
 
 			if(targetExpr instanceof VarFieldExpression) { //Не смотрим на isInliningMode
-				cg.cellsToArrReg(cgScope, ((CGCellsScope)((VarFieldExpression)targetExpr).getSymbol().getCGScope()).getCells());
+				cg.cellsToArrReg(cgScope, targetExpr.getCells());
 			}
-
-			if(isInliningMode) {
+			
+			if(toAccum && isInliningMode) {// && symbol.getCGScope() instanceof CGFieldScope && !((CGFieldScope)symbol.getCGScope()).isStatic()) {
 				// Режим AST инлайнинга
-				CGFieldScope cgfs = (CGFieldScope)symbol.getCGScope();
-				if(!cgfs.isStatic()) {
-					CGCells cgcs = new CGCells(CGCells.Type.HEAP_ALT, cgfs.getCells().getIds());
-					cgfs.setCells(cgcs);
-				}
+				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), type,
+								new CGCells(CGCells.Type.HEAP_ALT, ((CGFieldScope)symbol.getCGScope()).getCells().getIds()), type, castType);
+				accSetSkip = true;
 			}
 		}
 
-		if(toAccum) {
+		if(toAccum && !accSetSkip) {
 			cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), type, ((CGCellsScope)symbol.getCGScope()).getCells(), type, castType);
 		}
 
@@ -309,6 +314,15 @@ public class VarFieldExpression extends ExpressionNode {
 	public String getQualifiedPath() {
 		return (null!=targetExpr ? targetExpr.getQualifiedPath() + ".": "" ) + name;
 	}
+	
+	@Override
+	public CGCells getCells() {
+		if(null!=targetExpr && isInliningMode) {
+			return new CGCells(CGCells.Type.HEAP_ALT, ((CGFieldScope)symbol.getCGScope()).getCells().getIds());
+		}
+		return ((CGCellsScope)symbol.getCGScope()).getCells();
+	}
+
 	
 	@Override
 	public String toString() {

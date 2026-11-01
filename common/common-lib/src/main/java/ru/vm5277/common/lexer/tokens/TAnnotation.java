@@ -31,6 +31,8 @@ public class TAnnotation extends Token {
 	public	static	final	String	MELODY					= "Melody";
 	// Сформировать блок данных в FLASH и записать адрес в поле
 	public	static	final	String	FLASH_DATA				= "FlashData";
+	// Сформировать блок данных из URL-строки во FLASH и записать адрес в поле
+	public	static	final	String	FLASH_RESOURCE			= "FlashResource";
 	// Не исключаемые из кодогенерации методы (только для интерфейсов)
 	public	static	final	String	ENTRY_POINT				= "EntryPoint";
 	// Генерируем дефайны в ассембеле с адресами static полей RtosDriver наследников
@@ -45,6 +47,8 @@ public class TAnnotation extends Token {
 	//TODO реализовать генерацию HEX файла для EEPROM и его прошивку, выполнить доработку для всех компонентов.
 	// Сформировать блок данных для EEPROM и записать адрес в поле 
 	public	static	final	String	EEPROM_DATA				= "EepromData";
+	// Сформировать блок данных из URL-строки в EEPROM и записать адрес в поле
+	public	static	final	String	EEPROM_RESOURCE			= "EepromResource";
 	// Включить фичу
 	public	static	final	String	RTOS_FEATURE			= "RtosFeature";
 	// Компилировать блок, если значение параметра соответствует

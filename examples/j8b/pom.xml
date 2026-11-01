@@ -27,6 +27,7 @@
 		<module>conditions</module>
 		<module>cstr</module>
 		<module>ds1302</module>
+		<module>ds1307</module>
 		<module>ds3231</module>
 		<module>enum</module>
 		<module>exception</module>
@@ -59,6 +60,7 @@
 		<module>static</module>
 		<module>stdin</module>
 		<module>stdout</module>
+		<module>string</module>
 		<module>switch</module>
 		<module>temp</module>
 		<module>thread</module>
@@ -74,7 +76,7 @@
 		<maven.compiler.source>1.8</maven.compiler.source>
 		<maven.compiler.target>1.8</maven.compiler.target>
 		<j8b.packaging.version>0.1.0</j8b.packaging.version>
-		<j8b.plugin.version>0.3.0</j8b.plugin.version>
+		<j8b.plugin.version>0.3.1</j8b.plugin.version>
 		<j8b.sourceDirectory>src</j8b.sourceDirectory>
 		<j8b.includePaths></j8b.includePaths>
 		<j8b.output.base>${project.build.directory}</j8b.output.base>

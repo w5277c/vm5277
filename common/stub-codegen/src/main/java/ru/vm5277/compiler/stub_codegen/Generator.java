@@ -78,6 +78,7 @@ public class Generator extends CodeGenerator {
 	@Override public void exCodeToAcc(CGScope scope) throws CompileException {}
 	@Override public int getRefSize() {return 1;}
 	@Override public int getCallSize() {return 1;}
+	@Override public void cstrLenToAcc(CGScope scope, CGCells cells) throws CompileException {};
 	@Override public HashMap<Byte, RegPair> buildRegsPool() {return null;}
 	@Override public CGIContainer pushConst(CGScope scope, int size, long value, boolean isFixed) {return null;}
 	@Override public CGIContainer pushCells(CGScope scope, int size, CGCells cells) throws CompileException {return null;}

@@ -202,7 +202,9 @@ public abstract class CodeOptimizer {
 						}
 					}
 					CGLabelScope lbScope = labels.get(labelName);
-					lbScope.disable();
+					if(!lbScope.isDisabled()) {
+						lbScope.disable();
+					}
 				}
 			}
 		}
@@ -294,7 +296,9 @@ public abstract class CodeOptimizer {
 	
 	public void removeDisabled(ArrayList<CGItem> list) {
 		for(CGItem item : new ArrayList<>(list)) {
-			if(item.isDisabled()) list.remove(item);
+			if(item.isDisabled()) {
+				list.remove(item);
+			}
 		}
 	}
 }

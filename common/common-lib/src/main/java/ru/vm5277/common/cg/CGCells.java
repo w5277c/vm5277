@@ -72,9 +72,9 @@ public class CGCells {
 		this.size = ids.length;
 	}
 	
-	public CGCells(String label) {
+	public CGCells(DataSymbol symbol) {
 		this.type = Type.LABEL;
-		this.obj = label;
+		this.obj = symbol;
 	}
 
 	public CGCells(Type type, byte[] ids) {

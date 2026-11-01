@@ -22,8 +22,11 @@ public class Array {
 	public static native void fill(Object[] arr, short offset, short len, Object fill) throws BoundsException;
 
 	public static native void copy(byte[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
+	public static native void copyBw(byte[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
 	public static native void copy(fixed[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
 	public static native void copy(short[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
 	public static native void copy(int[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
 	public static native void copy(Object[] srcArr, short srcOffset, byte[] dstArr, short dstOffset, short len) throws BoundsException;
+
+	public static native boolean equals(byte[] arr1, byte[] arr2, short len) throws BoundsException;
 }

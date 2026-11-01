@@ -426,13 +426,10 @@ public class BinaryExpression extends ExpressionNode {
 				throw new CompileException("Accum not used for operand:" + expr1);
 			}
 
-//			if(!leftType.isFixedPoint() && rightType.isFixedPoint()) cg.accumLock(VarType.FIXED);
 			cg.cellsAction(	cgScope, new CGCells(CGCells.Type.ACC), expr1.getType(), operator,
 							new CGCells(CGCells.Type.STACK, size), expr2.getType(), castType, excs);
 			if(operator.isAssignment()) {
-				cg.cellsToCells(cgScope, ((CGCellsScope)expr1.getSymbol().getCGScope()).getCells(), expr1.getType(),
-								new CGCells(CGCells.Type.ACC), null, castType);
-				//cg.accToCells(cgScope, expr1.getType(), (CGCellsScope)expr1.getSymbol().getCGScope());
+				cg.cellsToCells(cgScope, expr1.getCells(), expr1.getType(), new CGCells(CGCells.Type.ACC), null, castType);
 			}
 		}
 

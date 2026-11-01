@@ -210,7 +210,7 @@ public class AssignExpression extends BinaryExpression {
 				boolean saveAccRequired = true;
 				 //TODO расширить список - не нужно сохранять аккумулятор для результатов которые точно не будут в аккумуляторе
 				if(rightExpr instanceof VarFieldExpression) {
-					if(CGCells.Type.ACC!=((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells().getType()) {
+					if(CGCells.Type.ACC!=leftExpr.getCells().getType()) {
 						saveAccRequired = false;
 					}
 				}
@@ -218,10 +218,10 @@ public class AssignExpression extends BinaryExpression {
 					cg.pushAccBE(cgScope, cg.getRefSize(), true);
 				}
 				if(type.isClassType() && !type.isEnum()) {
-					cg.updateClassRefCount(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), false);
+					cg.updateClassRefCount(cgScope, leftExpr.getCells(), false);
 				}
 				else if(type.isArray()) {
-					cg.updateArrRefCount(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), false);
+					cg.updateArrRefCount(cgScope, leftExpr.getCells(), false);
 				}
 				if(saveAccRequired) {
 					cg.popAccBE(cgScope, cg.getRefSize());
@@ -236,10 +236,10 @@ public class AssignExpression extends BinaryExpression {
 				rightExpr.codeGen(cg, true, excs);
 
 				CGLabelScope endScope = new CGLabelScope(null, CGScope.genId(), LabelNames.COMPARE_END, true);
-				cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, new CGCells(1), rightType, castType);
+				cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(1), rightType, castType);
 				cg.jump(cgScope, endScope);//cg.jump(cgScope, branch.getEnd());
 				cgScope.append(branch.getEnd());
-				cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, new CGCells(0), rightType, castType);
+				cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(0), rightType, castType);
 				cgScope.append(endScope);
 
 				releaseVars(cg);
@@ -261,39 +261,25 @@ public class AssignExpression extends BinaryExpression {
 					optimized = true;
 				}
 				else if(null!=rightExpr.getSymbol() && null!=rightExpr.getSymbol().getCGScope() &&
-						rightExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells()) {
+						rightExpr.getSymbol().getCGScope() instanceof CGCellsScope && null!=rightExpr.getCells()) {
 
 					rightExpr.codeGen(cg, false, excs);
 					leftExpr.codeGen(cg, false, excs);
-					cg.cellsToCells(cgScope,
-									((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType,
-									((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType,
-									castType);
+					cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, rightExpr.getCells(), rightType, castType);
 					optimized = true;
 				}
-	/*			else if (rightExpr instanceof MethodCallExpression && rightExpr.getType().isBoolean() && (Operator.ROL==operator || Operator.ROR==operator)) {
-					leftExpr.codeGen(cg, false, excs);
-					Object genResult = rightExpr.codeGen(cg, true, excs);
-					if(CodegenResult.RESULT_IN_FLAG==genResult) {
-						cg.cellsOpCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, operator, new CGCells(CGCells.Type.FLAG), rightType);
-						optimized = true;
-					}
-	//				else if(CodegenResult.RESULT_IN_ACCUM==genResult) {
-	//				}
-				}*/
 				else if(rightExpr instanceof LiteralExpression) {
 					if(VarType.NULL==rightType) { // В левой части reference type (гарантирует postAnalyze)
 						leftExpr.codeGen(cg, false, excs);
 						CGCells rightCells = new CGCells((long)0);
 						if(leftExpr instanceof VarFieldExpression) {
 							// Записываем в ref адрес 0 - при обращении необходимо выдать что-то типа 'null pointer exception'
-							cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, rightCells, null, castType);
+							cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, rightCells, null, castType);
 						}
 						else if(leftExpr instanceof ArrayExpression) {
 //							// Декремент счетчика ссылок
-//							cg.updateArrRefCount(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), false, !isView);
 							// Записываем в ref адрес 0 - при обращении необходимо выдать что-то типа 'null pointer exception'
-							cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, rightCells, null, castType);
+							cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, rightCells, null, castType);
 						}
 						else {
 							throw new CompileException("Unexpected expression:" + leftExpr);
@@ -305,7 +291,7 @@ public class AssignExpression extends BinaryExpression {
 
 						CGCells rightCells = new CGCells(	rightType.isFixedPoint() ?	((LiteralExpression)rightExpr).getFixedValue() :
 																						((LiteralExpression)rightExpr).getNumValue());
-						cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, rightCells, rightType, castType);
+						cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, rightCells, rightType, castType);
 					}
 					optimized = true;
 				}
@@ -313,31 +299,26 @@ public class AssignExpression extends BinaryExpression {
 					rightExpr.codeGen(cg, false, excs);
 					if(CodegenResult.ACCUM_USED==leftExpr.codeGen(cg, false, excs) ) {
 						cg.pushAccBE(rightExpr.getCGScope(), -1==rightType.getSize() ? cg.getRefSize() : rightType.getSize(), false);
-						cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, new CGCells(CGCells.Type.STACK),
-										rightType, castType);
+						cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(CGCells.Type.STACK), rightType, castType);
 					}
 					else {
-						cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType,
-										((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightType, castType);
+						cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, rightExpr.getCells(), rightType, castType);
 					}
 				}
 				else {
 					Object genResult = rightExpr.codeGen(cg, true, excs);
 					if((Operator.ROL==operator || Operator.ROR==operator) && CodegenResult.RESULT_IN_FLAG==genResult ) {
 						leftExpr.codeGen(cg, false, excs);
-						cg.cellsAction(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, operator,
-										new CGCells(CGCells.Type.FLAG), rightType, castType, excs);
+						cg.cellsAction(cgScope, leftExpr.getCells(), leftType, operator, new CGCells(CGCells.Type.FLAG), rightType, castType, excs);
 						optimized = true;
 					}
 					else if(CodegenResult.RESULT_IN_ACCUM==genResult) {
 						if(CodegenResult.ACCUM_USED==leftExpr.codeGen(cg, false, excs) ) {
 							cg.pushAccBE(rightExpr.getCGScope(), -1==rightType.getSize() ? cg.getRefSize() : rightType.getSize(), false);
-							cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, new CGCells(CGCells.Type.STACK),
-											rightType, castType);
+							cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(CGCells.Type.STACK), rightType, castType);
 						}
 						else {
-							cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType, new CGCells(CGCells.Type.ACC),
-											rightType, castType);
+							cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(CGCells.Type.ACC), rightType, castType);
 						}
 						optimized = true;
 					}
@@ -349,29 +330,6 @@ public class AssignExpression extends BinaryExpression {
 			}
 
 			if(!optimized) {
-	/*			try { // Попытка оптимизировать блоки типа mov r16,r20; eor r16,r21; mov r20,r16 - пока нет понимания, чистые эксперименты
-					CGCells cells1 = ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells();
-					if(rightExpr instanceof ArithmeticExpression) {
-						ArithmeticExpression ae = (ArithmeticExpression)rightExpr;
-						if(ae.getLeft() == leftExpr) {
-							if(ae.getRight() instanceof LiteralExpression) {
-								LiteralExpression le = (LiteralExpression)ae.getRight();
-								boolean isFixed = leftExpr.getType().isFixedPoint() || le.getType().isFixedPoint();						
-								cg.constAction(cgScope, cells1, ae.getOperator(), isFixed ? le.getFixedValue() : le.getNumValue(), isFixed, excs);
-								return null;
-							}
-							else {
-								CGCells cells2 = ((CGCellsScope)ae.getRight().getSymbol().getCGScope()).getCells();
-								cg.cellsAction(cgScope, cells1, ae.getOperator(), cells2, leftType.isFixedPoint(), ae.getRight().getType().isFixedPoint(), excs);
-								return null;
-							}
-						}
-					}
-				}
-				catch(Exception ex) { 
-					System.out.println("TODO:" + ex.getMessage());
-				}
-	*/
 				//================ VarFieldExpression ================================
 				if(leftExpr instanceof VarFieldExpression) {
 					VarFieldExpression leftVfe = (VarFieldExpression)leftExpr;
@@ -480,8 +438,7 @@ public class AssignExpression extends BinaryExpression {
 							cg.pushAccBE(rightExpr.getCGScope(), (rightType.isReferenceType() ? cg.getRefSize() : rightType.getSize()), false);
 							leftExpr.codeGen(cg, false, excs);
 							cg.popAccBE(leftExpr.getCGScope(), (rightType.isReferenceType() ? cg.getRefSize() : rightType.getSize()));
-							cg.cellsToCells(cgScope, ((CGCellsScope)leftExpr.getSymbol().getCGScope()).getCells(), leftType,
-											new CGCells(CGCells.Type.ACC), null, castType);
+							cg.cellsToCells(cgScope, leftExpr.getCells(), leftType, new CGCells(CGCells.Type.ACC), null, castType);
 						}
 					}
 				}
@@ -491,10 +448,10 @@ public class AssignExpression extends BinaryExpression {
 			//TODO добавить в оптимизатор проверку на рядом стоящие инкремент и декремент ссылки одного объекта
 			if(rightType.isReferenceType() && rightExpr instanceof VarFieldExpression) {
 				if(type.isClassType() && !type.isEnum()) {
-					cg.updateClassRefCount(cgScope, ((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), true);
+					cg.updateClassRefCount(cgScope, rightExpr.getCells(), true);
 				}
 				else if(type.isArray()) {
-					cg.updateArrRefCount(cgScope, ((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), true);
+					cg.updateArrRefCount(cgScope, rightExpr.getCells(), true);
 				}
 			}
 		}

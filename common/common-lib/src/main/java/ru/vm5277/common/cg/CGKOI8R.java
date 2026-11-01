@@ -23,7 +23,7 @@ public class CGKOI8R {
 
 	
 	public static String decode(String input) throws CompileException {
-		if(input.trim().isEmpty()) return "";
+		if(input.isEmpty()) return "";
 		
 		boolean inQuotes = false;
 		int byteCount = 0;

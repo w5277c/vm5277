@@ -66,7 +66,8 @@ public enum RTOSLibs {
 	NEW_THREAD("j8b/new_thread.asm"),
 	NEW_CLASS("j8b/new_class.asm"),
 	SOFT_TIMER("core/soft_timer.asm"),
-	CLASS_TYPEID("j8b/class_typeid.asm");
+	CLASS_TYPEID("j8b/class_typeid.asm"),
+	CSTR_LEN("j8b/cstr_len.asm");
 	
 	public static enum CLASS_REFCOUNT_PROCS {
 		J8BPROC_CLASS_REFCOUNT_INC_NR,

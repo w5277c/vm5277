@@ -123,7 +123,7 @@ public class UnaryExpression extends ExpressionNode {
 			// Проверяем допустимость оператора для типа
 			switch (operator) {
 				case PLUS:
-					if(!type.isNumeric() && VarType.CSTR != type) {
+					if(!type.isNumeric() && VarType.CSTR!=type) {
 						markError("Unary " + operator + " requires numeric or string type");
 						result = false;
 					}

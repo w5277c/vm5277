@@ -1,0 +1,162 @@
+/*
+ * Copyright 2026 konstantin@5277.ru
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import io.OutputStream;
+
+public class DS1307 implements TimeDateDevice, RtosDriver {
+    public final static byte I2C_ADDR = 0x68;
+    private final static byte FIRST_REG_ADDR = 0x00;
+    private final static byte CONTROL_REG = 0x07;
+
+    private final static byte CNTR_BIT_OUT	= 7;  // Output control
+    private final static byte CNTR_BIT_SQWE	= 4;  // Square Wave Enable
+    private final static byte CNTR_BIT_RS1	= 1;  // Rate Select 1
+    private final static byte CNTR_BIT_RS0	= 0;  // Rate Select 0
+
+	public enum SquareWaveFrequency {
+    	FREQ_1HZ,
+    	FREQ_4096HZ,
+    	FREQ_8192HZ,
+    	FREQ_32768HZ
+    }
+
+	private I2cMaster iface;
+
+	private final byte[] buffer = new byte[0x08];
+	private byte cntrReg;
+
+	public DS1307(I2cMaster iface) throws DriverException {
+		this.iface = iface;
+
+		if(I2cMaster.I2cFreq.F100kHz.index()<iface.getFreq().index()) {
+			DriverException.throw(DriverException.UNSUPPORTED_PARAM);
+		}
+
+		read();
+	}
+
+	@Override public void read() {
+		buffer[0] = FIRST_REG_ADDR; // Адрес первого регистра
+		iface.comm(buffer, 1, buffer, buffer.length, 100);
+		cntrReg = buffer[CONTROL_REG];
+	}
+
+	private void writeByte(byte addr, byte value) {
+		buffer[0] = addr;
+		buffer[1] = value;
+		iface.comm(buffer, 2, null, 0, 100);
+	}
+
+	public void setSquareWaveFrequency(SquareWaveFrequency freq) {
+		cntrReg &= ~((1<<CNTR_BIT_RS0)|(1<<CNTR_BIT_RS1));
+		if(SquareWaveFrequency.FREQ_4096HZ==freq) cntrReg |= ((1<<CNTR_BIT_RS0)|(0<<CNTR_BIT_RS1));
+		else if(SquareWaveFrequency.FREQ_8192HZ==freq) cntrReg |= ((0<<CNTR_BIT_RS0)|(1<<CNTR_BIT_RS1));
+		else if(SquareWaveFrequency.FREQ_32768HZ==freq) cntrReg |= ((1<<CNTR_BIT_RS0)|(1<<CNTR_BIT_RS1));
+		writeByte(CONTROL_REG, cntrReg);
+	}
+
+	public void setSquareWaveEnabled(boolean enabled) {
+		cntrReg &= ~(1<<CNTR_BIT_SQWE);
+   		if(enabled) cntrReg |= (1<<CNTR_BIT_SQWE);
+   		writeByte(CONTROL_REG, cntrReg);
+	}
+
+	public SquareWaveFrequency getSquareWaveFrequency() {
+    	if(0==(cntrReg & (1<<CNTR_BIT_RS1))) {
+    		if(0==(cntrReg & (1<<CNTR_BIT_RS0))) return SquareWaveFrequency.FREQ_1HZ;
+    		return SquareWaveFrequency.FREQ_4096HZ;
+    	}
+   		if(0==(cntrReg & (1<<CNTR_BIT_RS0))) return SquareWaveFrequency.FREQ_8192HZ;
+   		return SquareWaveFrequency.FREQ_32768HZ;
+    }
+
+	public boolean isSquareWaveEnabled() {
+		return 0!=(cntrReg & (1<<CNTR_BIT_SQWE));
+	}
+
+	@Override public void set(byte dom, byte month, short year, byte dow, byte hour, byte minutes, byte seconds) {
+		buffer[0] = FIRST_REG_ADDR;
+		buffer[1] = Primitive.byteToBcd(seconds);
+		buffer[2] = Primitive.byteToBcd(minutes);
+		buffer[3] = Primitive.byteToBcd(hour); //24H
+		buffer[4] = dow;
+		buffer[5] = Primitive.byteToBcd(dom);
+		buffer[6] = Primitive.byteToBcd(month);
+		buffer[7] = Primitive.byteToBcd((byte)(year<2000 ? year : year-2000));
+		iface.comm(buffer, 8, null, 0, 0);
+	}
+
+	@Override public byte getSeconds() {
+		return Primitive.bcdToByte(buffer[0] & 0x7f);
+	}
+
+	@Override public byte getMinutes() {
+		return Primitive.bcdToByte(buffer[1] & 0x7f);
+	}
+
+	@Override public byte getHour() {
+		byte octet = buffer[2];
+		if(0==(octet&0x80)) { //24H
+			return Primitive.bcdToByte(octet & 0x3f);
+		}
+		byte hour = Primitive.bcdToByte(octet & 0x1f);
+		if(0!=(octet&0x20)) { //12H PM
+			return 12==hour ? 12 : (byte)(hour+12);
+		}
+		return 12==hour ? 0 : hour; //12H AM
+	}
+
+	@Override public byte getDow() { //Day of week
+		return buffer[3] & 0x07;
+	}
+
+	@Override public byte getDom() { //Day of month
+		return Primitive.bcdToByte(buffer[4] & 0x3f);
+	}
+
+	@Override public byte getMonth() {
+		return Primitive.bcdToByte(buffer[5] & 0x1f);
+	}
+
+	@Override public short getYear() { //TODO Centurity
+		return Primitive.bcdToByte(buffer[6]);
+	}
+
+	public void printDate(OutputStream os) {
+		Primitive.printByte(os, getDom(), 2);
+		os.write('.');
+		Primitive.printByte(os, getMonth(), 2);
+		os.write('.');
+		short year = getYear();
+		os.write('2');
+		os.write('0');
+		Primitive.printByte(os, (byte)year, 2);
+	}
+
+	public void printTime(OutputStream os) {
+		Primitive.printByte(os, getHour(), 2);
+		os.write(':');
+		Primitive.printByte(os, getMinutes(), 2);
+		os.write(':');
+		Primitive.printByte(os, getSeconds(), 2);
+	}
+
+	@Override public void print(OutputStream os) {
+		printDate(os);
+		os.write(' ');
+		printTime(os);
+	}
+}

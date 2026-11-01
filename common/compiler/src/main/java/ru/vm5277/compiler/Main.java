@@ -320,7 +320,7 @@ public class Main {
 
 		boolean result = false;
 		if(null!=lexer) {
-			Instance inst = new Instance(toolkitPath, runtimePath, mc, tabSize, strictLevel, optimizationType);
+			Instance inst = new Instance(toolkitPath, runtimePath, projectPath, mc, tabSize, strictLevel, optimizationType);
 			inst.getIncludePaths().addAll(includePaths);
 			
 			ASTParser parser = null;

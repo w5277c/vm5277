@@ -18,7 +18,9 @@ package ru.vm5277.compiler;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import ru.vm5277.common.enums.OptimizationType;
 import ru.vm5277.common.enums.StrictLevel;
 import ru.vm5277.common.messages.MessageContainer;
@@ -27,6 +29,7 @@ import ru.vm5277.compiler.nodes.ObjectTypeNode;
 public class Instance {
 	private			Path				toolkitPath;
 	private			Path				runtimePath;
+	private			Path				projectPath;
 	private	final	List<String>		importedFiles	= new ArrayList<>();
 	private	final	List<Path>			includePaths	= new ArrayList<>();
 	private			MessageContainer	mc;
@@ -35,17 +38,23 @@ public class Instance {
 	private			OptimizationType	optimizationType	= OptimizationType.SIZE;
 	private			int					softTimerCntr		= 0;	// Это поле должно быть в CodeGenerator'е, но его значением нужно заполнять FieldNode уже в preAnalyze
 	private			ObjectTypeNode		primaryObject;
+	private			Map<String, ObjectTypeNode>
+										importedNodes		= new HashMap<>();
 	
-	public Instance(Path toolkitPath, Path runtimePath, MessageContainer mc, int tabSize) {
+	public Instance(Path toolkitPath, Path runtimePath, Path projectPath, MessageContainer mc, int tabSize) {
 		this.toolkitPath = toolkitPath;
 		this.runtimePath = runtimePath;
+		this.projectPath = projectPath;
 		this.mc = mc;
 		this.tabSize = tabSize;
 	}
 
-	public Instance(Path toolkitPath, Path runtimePath, MessageContainer mc, int tabSize, StrictLevel strictLevel, OptimizationType optimizationType) {
+	public Instance(Path toolkitPath, Path runtimePath, Path projectPath, MessageContainer mc, int tabSize,
+					StrictLevel strictLevel, OptimizationType optimizationType) {
+		
 		this.toolkitPath = toolkitPath;
 		this.runtimePath = runtimePath;
+		this.projectPath = projectPath;
 		this.mc = mc;
 		this.tabSize = tabSize;
 		this.strictLevel = strictLevel;
@@ -63,6 +72,10 @@ public class Instance {
 	
 	public Path getRuntimePath() {
 		return runtimePath;
+	}
+	
+	public Path getProjectPath() {
+		return projectPath;
 	}
 	
 	public MessageContainer getMessageContainer() {
@@ -104,5 +117,9 @@ public class Instance {
 	
 	public List<Path> getIncludePaths() {
 		return includePaths;
+	}
+	
+	public Map<String, ObjectTypeNode> getImportedNodes() {
+		return importedNodes;
 	}
 }

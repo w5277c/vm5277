@@ -393,7 +393,7 @@ public class VarNode extends AstNode implements InitNodeHolder {
 			if(init instanceof LiteralExpression) {
 				LiteralExpression le = (LiteralExpression)init;
 				if(VarType.CSTR == le.getType()) {
-					vScope.setCells(new CGCells(cg.defineData(vScope.getResId(), -1, (String)le.getValue()).getLabel()));
+					vScope.setCells(new CGCells(cg.defineData(vScope.getResId(), -1, (String)le.getValue())));
 				}
 			}
 			else throw new CompileException("unexpected expression:" + init + " for constant");
@@ -424,11 +424,6 @@ public class VarNode extends AstNode implements InitNodeHolder {
 				//Перенес в declare //((VarSymbol)symbol).setArrayDimensions(((NewArrayExpression)initializer).getConsDimensions());
 				cg.cellsToCells(cgScope, vScope.getCells(), type, new CGCells(CGCells.Type.ACC), null, castType);
 			}
-//			else if(init instanceof ArrayExpression) {
-//				init.codeGen(cg, null, true);
-//				//cg.arrToCells(cgs, (CGArrCells)((CGCellsScope)init.getSymbol().getCGScope()).getCells(), vScope.getCells());
-//				//cg.arrToCells(cgs, (CGArrCells)((CGCellsScope)init.getSymbol().getCGScope()).getCells(), vScope.getCells());
-//			}
 			else if(init instanceof BinaryExpression) {
 //!!!				CGScope oldScope = cg.setScope(cgScope);
 				CGBranch branch = new CGBranch();
@@ -465,7 +460,7 @@ public class VarNode extends AstNode implements InitNodeHolder {
 			else if(init instanceof ArrayExpression) {
 				try {
 					if( null!=init.getSymbol() && null!=init.getSymbol().getCGScope() &&
-						init.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)init.getSymbol().getCGScope()).getCells()) {
+						init.getSymbol().getCGScope() instanceof CGCellsScope && null!=init.getCells()) {
 					
 						if(type.isArray()) {
 							((ArrayExpression)init).codeGen(cg, true, true, excs);
@@ -476,8 +471,7 @@ public class VarNode extends AstNode implements InitNodeHolder {
 						else {
 							// Иначе назначение это примитив или ссылка на объект (byte octet = data[index];)
 							((ArrayExpression)init).codeGen(cg, false, false, excs);
-							cg.cellsToCells(cgScope, vScope.getCells(), type,
-											((CGCellsScope)init.getSymbol().getCGScope()).getCells(), init.getType(), castType);
+							cg.cellsToCells(cgScope, vScope.getCells(), type, init.getCells(), init.getType(), castType);
 						}
 					}
 				}
@@ -502,10 +496,10 @@ public class VarNode extends AstNode implements InitNodeHolder {
 				//cgScope.append(cg.constToCells(cgScope, ((EnumExpression)init).getIndex(), vScope.getCells(), false));
 			}
 			else if(init instanceof VarFieldExpression && null!=init.getSymbol() && null!=init.getSymbol().getCGScope() &&
-					init.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)init.getSymbol().getCGScope()).getCells()) {
+					init.getSymbol().getCGScope() instanceof CGCellsScope && null!=init.getCells()) {
 
 				init.codeGen(cg, false, excs);
-				cg.cellsToCells(cgScope, vScope.getCells(), type, ((CGCellsScope)init.getSymbol().getCGScope()).getCells(), init.getType(), castType);
+				cg.cellsToCells(cgScope, vScope.getCells(), type, init.getCells(), init.getType(), castType);
 
 				if(VarType.CLASS == init.getType()) {
 					cg.pushHeapReg(cgScope);

@@ -55,6 +55,7 @@ public class CGBlockScope extends CGScope {
 	private				boolean						isFirstBlock;
 	private				Set<String>					labels			= new HashSet<>();
 	private				CGIContainer				header			= new CGIContainer();
+	private				CGIContainer				footer			= new CGIContainer();
 	
 	public CGBlockScope(CodeGenerator cg, CGScope parent, SourcePosition sp, int id, String comment) {
 		super(parent, sp, id, comment);
@@ -146,24 +147,28 @@ public class CGBlockScope extends CGScope {
 		}*/
 
 		
+		append(footer);
 		if(isFirstBlock) {
 			
-			append(((CGMethodScope)parent).getEndLabel());
-			// Для конструкторов в конец добавляет точку выхода иницализационного блока (используется, если реализзован тольк оодин конструктор) 
+			footer.append(((CGMethodScope)parent).getEndLabel());
+/*			// Для конструкторов в конец добавляет точку выхода иницализационного блока (используется, если реализзован тольк оодин конструктор) 
 			if(null==((CGMethodScope)parent).getType()) {
-				append(((CGClassScope)parent.getParent()).getInstInitEndLabel());
-			}
+				CGClassScope classScope = ((CGClassScope)((CGMethodScope)parent).getParent());
+				if(1>=classScope.getConstQnt()) {
+					append(((CGClassScope)parent.getParent()).getInstInitEndLabel());
+				}
+			}*/
 			if(isLaunchPoint) {
 				// Перенос terminate в 'Main:' cg.terminate(this, true, !excs.getProduced().isEmpty());
-				append(cg.finMethod(mScope.getType(), mScope.getArgStackSize(), stackOffset, mScope.hasStackUsage()));
+				footer.append(cg.finMethod(mScope.getType(), mScope.getArgStackSize(), stackOffset, mScope.hasStackUsage()));
 			}
 			else { // TODO класс не может реализовывать сразу thread, timer и native_callback, или может?
 				// Для нити, таймера и NativeCallback отдельная процедура выхода - просто ret
 				if(asCallback) {
-					append(cg.eReturn(null, VarType.VOID, null));
+					footer.append(cg.eReturn(null, VarType.VOID, null));
 				}
 				else {
-					append(cg.finMethod(mScope.getType(), mScope.getArgStackSize(), stackOffset, mScope.hasStackUsage()));
+					footer.append(cg.finMethod(mScope.getType(), mScope.getArgStackSize(), stackOffset, mScope.hasStackUsage()));
 				}
 			}
 		}
@@ -185,7 +190,7 @@ public class CGBlockScope extends CGScope {
 			}
 		}
 		
-		if(VERBOSE_LO<=verbose) append(new CGIText(";end of " + toString()));
+		if(VERBOSE_LO<=verbose) footer.append(new CGIText(";end of " + toString()));
 	}
 
 	CGMethodScope getMethodScope() {
@@ -340,6 +345,10 @@ public class CGBlockScope extends CGScope {
 	
 	public boolean isFirstBlock() {
 		return isFirstBlock;
+	}
+	
+	public CGIContainer getFooter() {
+		return footer;
 	}
 	
 	public CGLabelScope getEndLabel() {

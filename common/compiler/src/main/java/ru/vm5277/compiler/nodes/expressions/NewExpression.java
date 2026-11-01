@@ -32,6 +32,8 @@ import ru.vm5277.common.cg.scopes.CGMethodScope;
 import ru.vm5277.common.cg.scopes.CGScope;
 import ru.vm5277.common.cg.scopes.CGVarScope;
 import ru.vm5277.common.VarType;
+import ru.vm5277.common.cg.CGCells;
+import ru.vm5277.common.cg.DataSymbol;
 import ru.vm5277.common.cg.scopes.CGClassScope;
 import ru.vm5277.common.enums.CodegenResult;
 import ru.vm5277.common.enums.J8BException;
@@ -333,7 +335,8 @@ public class NewExpression extends ExpressionNode {
 	private void putArgsToStack(CodeGenerator cg, CGScope cgs, int refTypeSize, CGExcs excs) throws CompileException {
 		if(!args.isEmpty()) {
 
-			CGMethodScope mScope = (CGMethodScope)symbol.getCGScope(CGMethodScope.class);
+			//CGMethodScope mScope = (CGMethodScope)symbol.getCGScope(CGMethodScope.class);
+			CGMethodScope mScope = (CGMethodScope)((AstHolder)symbol).getNode().getCGScope().getScope(CGMethodScope.class);
 			mScope.clearArgs(); //скорее всего не зайдет, нам нужно удалять только те, которые мы даобавили
 
 			//CGIContainer cont = new CGIContainer();
@@ -353,7 +356,8 @@ public class NewExpression extends ExpressionNode {
 				// Зачем суммирую с refTypeSize? int varSize = paramVarType.isArray() || paramVarType.isClassType() ? refTypeSize + cg.getRefSize() : exprTypeSize;
 				int varSize = paramVarType.isReferenceType() ? cg.getRefSize() : paramVarType.getSize();
 
-				CGVarScope dstVScope = cg.enterLocal(symbol.getCGScope(CGMethodScope.class), null, vSymbol.getType(), varSize, false, vSymbol.getName());
+				//CGVarScope dstVScope = cg.enterLocal(symbol.getCGScope(CGMethodScope.class), null, vSymbol.getType(), varSize, false, vSymbol.getName());
+				CGVarScope dstVScope = cg.enterLocal(mScope, null, vSymbol.getType(), varSize, false, vSymbol.getName());
 				dstVScope.build(null); // Выделяем память в стеке
 
 				vSymbol.setCGScope(dstVScope);
@@ -362,11 +366,16 @@ public class NewExpression extends ExpressionNode {
 					// Выполняем зависимость
 					argExpr.codeGen(cg, false, excs);
 					LiteralExpression le = (LiteralExpression)argExpr;
-					cg.pushConst(cgs, varSize, le.getType().isFixedPoint() ? le.getFixedValue() : le.getNumValue(), le.getType().isFixedPoint());
+					if(VarType.CSTR!=argExpr.getType()) {
+						cg.pushConst(cgs, varSize, le.getType().isFixedPoint() ? le.getFixedValue() : le.getNumValue(), le.getType().isFixedPoint());
+					}
+					else {
+						cg.pushCells(cgs, 0, new CGCells(cg.defineData(CGScope.genId(), -1, le.getStringValue())));
+					}
 				}
 				else if(argExpr instanceof VarFieldExpression) {
 					argExpr.codeGen(cg, false, excs);
-					cg.pushCells(cgs, varSize, ((CGCellsScope)argExpr.getSymbol().getCGScope()).getCells());
+					cg.pushCells(cgs, varSize, argExpr.getCells());
 				}
 				else if(argExpr instanceof MethodCallExpression) {
 					argExpr.codeGen(cg, true, excs);

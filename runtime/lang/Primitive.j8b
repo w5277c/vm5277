@@ -82,6 +82,13 @@ public class Primitive {
 	public static native byte b2(int v);
 	public static native byte b3(int v);
 
+	public static native void toBytes(cstr text, byte[] data, short offset);
+
+	public static native byte toHuman(byte value, byte[] data, short offset); //Важен порядок!
+	public static native byte toHuman(fixed value, byte[] data, short offset);
+	public static native byte toHuman(short value, byte[] data, short offset);
+	public static native byte toHuman(int value, byte[] data, short offset);
+
 	public static void printByte(OutputStream os, byte val, byte minSize) {
 		byte v1 = val/100;
 		val -= (byte)(v1*100);

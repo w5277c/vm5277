@@ -16,6 +16,7 @@
 
 package ru.vm5277.compiler.nodes;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import ru.vm5277.compiler.nodes.expressions.ExpressionNode;
 import java.util.Set;
+import ru.vm5277.common.FSUtils;
 import ru.vm5277.common.LabelNames;
 import ru.vm5277.common.cg.CodeGenerator;
 import ru.vm5277.common.lexer.Delimiter;
@@ -197,6 +199,26 @@ public class FieldNode extends AstNode implements InitNodeHolder {
 						rawData = apn.getBytes(0);
 					}
 				}
+				else if(annotation.equals(TAnnotation.FLASH_RESOURCE)) {
+					if(null!=init) {
+						markError("@FlashResource cannot be used on a field with an initializer");
+						result = false;
+					}
+					else if(!type.isClassType() || !type.getClassName().equals(VarType.CLASSNAME_FLASH_DATA)) {
+						markError("@FlashResource can only be applied to a FlashData field type");
+						result = false;
+					}
+					else {
+						AnnotationParamNode apn = annotations.get(TAnnotation.FLASH_RESOURCE);
+						try {
+							rawData = FSUtils.loadResourceFromUrl(apn.getTextValue(0), inst.getProjectPath());
+						}
+						catch(Exception ex) {
+							markError("Exception for @FlashResource '" + apn.getTextValue(0) + "' " + ex.toString());
+							result = false;
+						}
+					}
+				}
 				else if(objectTypeNode instanceof ClassNode && annotation.equals(TAnnotation.NATIVE)) {
 					if(!isStatic()) {
 						markError("@Native cannot be used on non-static field");
@@ -357,12 +379,12 @@ public class FieldNode extends AstNode implements InitNodeHolder {
 			
 			if(result) {
 				if(type.isClassType() && type.getClassName().equals(VarType.CLASSNAME_FLASH_DATA)) {
-					if(null==rawData && null==annotations.get(TAnnotation.FLASH_DATA)) {
+					if(null==rawData && (null==annotations.get(TAnnotation.FLASH_DATA) && null==annotations.get(TAnnotation.FLASH_RESOURCE))) {
 						result = false;
-						markError("FlashData field without @FlashData annotation");
+						markError("FlashData field without @FlashData or @FlashResource annotation");
 					}
 				}
-				else if(null!=annotations.get(TAnnotation.FLASH_DATA)) {
+				else if(null!=annotations.get(TAnnotation.FLASH_DATA) || null!=annotations.get(TAnnotation.FLASH_RESOURCE)) {
 					result = false;
 					markError("Invalid field type for @FlashData annotation, FlashData type is required");
 				}
@@ -444,7 +466,7 @@ public class FieldNode extends AstNode implements InitNodeHolder {
 		CGFieldScope fScope = (CGFieldScope)cgScope;		
 
 		if(type.isClassType() && type.getClassName().equals(VarType.CLASSNAME_FLASH_DATA)) {
-			fScope.setCells(new CGCells(cg.defineData(fScope.getResId(), rawData.length, rawData).getLabel()));
+			fScope.setCells(new CGCells(cg.defineData(fScope.getResId(), rawData.length, rawData)));
 		}
 
 		// Игнорируем отстройку кода для пимитивов объявленных как final
@@ -489,7 +511,7 @@ public class FieldNode extends AstNode implements InitNodeHolder {
 				if(init instanceof LiteralExpression) {
 					LiteralExpression le = (LiteralExpression)init;
 					if(VarType.CSTR == le.getType()) {
-						fScope.setCells(new CGCells(cg.defineData(fScope.getResId(), -1, (String)le.getValue()).getLabel()));
+						fScope.setCells(new CGCells(cg.defineData(fScope.getResId(), -1, (String)le.getValue())));
 					}
 				}
 				else throw new CompileException("unexpected expression:" + init + " for constant");
@@ -557,11 +579,10 @@ public class FieldNode extends AstNode implements InitNodeHolder {
 					boolean optimized = false;
 					try {
 						if(	init instanceof VarFieldExpression && null!=init.getSymbol() && null!=init.getSymbol().getCGScope() &&
-							init.getSymbol().getCGScope() instanceof CGCellsScope && null!=((CGCellsScope)init.getSymbol().getCGScope()).getCells()) {
+							init.getSymbol().getCGScope() instanceof CGCellsScope && null!=init.getCells()) {
 
 							init.codeGen(cg, false, excs);
-							cg.cellsToCells(cgScope, fScope.getCells(), type,
-											((CGCellsScope)init.getSymbol().getCGScope()).getCells(), init.getType(), castType);
+							cg.cellsToCells(cgScope, fScope.getCells(), type, init.getCells(), init.getType(), castType);
 							optimized = true;
 						}
 					}

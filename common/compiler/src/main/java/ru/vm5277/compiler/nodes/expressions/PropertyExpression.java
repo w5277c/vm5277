@@ -32,6 +32,7 @@ import ru.vm5277.common.cg.scopes.CGScope;
 import ru.vm5277.common.enums.CodegenResult;
 import ru.vm5277.common.VarType;
 import ru.vm5277.common.cg.CGCells;
+import ru.vm5277.common.cg.DataSymbol;
 import ru.vm5277.common.exceptions.CompileException;
 import ru.vm5277.compiler.Instance;
 import static ru.vm5277.compiler.Main.debugAST;
@@ -323,12 +324,46 @@ public class PropertyExpression extends ExpressionNode {
 					result = false;
 				}
 			}
+			else if(VarType.CSTR==targetExpr.getType()) {
+				if(args.isEmpty()) {
+					if(Property.length==property) {
+						type = VarType.SHORT;
+					}
+					else {
+						markError("Unsupported exception property:" + property.name() + "()");
+						result = false;
+					}
+				}
+				else {
+					markError("Unsupported exception property:" + property.name() + "(" + StrUtils.toString(args) + ")");
+					result = false;
+				}
+			}
 			else {
 				markError("Unsupported init expr in var/field: " + targetExpr);
 				result = false;
 			}
 		}
 		else if(targetExpr instanceof PropertyExpression) {
+			if(targetExpr.getType().isEnum()) {
+				if(args.isEmpty() && Property.index==property) {
+					type = VarType.BYTE;
+				}
+				else {
+					if(args.isEmpty()) {
+						markError("Unsupported enum property:" + property.name() + "()");
+					}
+					else {
+						markError("Unsupported enum property:" + property.name() + "(" + StrUtils.toString(args) + ")");
+					}
+					result = false;
+				}
+			}
+			else {
+				markError("Unsupported init expr in var/field: " + targetExpr);
+			}
+		}
+		else if(targetExpr instanceof MethodCallExpression) {
 			if(targetExpr.getType().isEnum()) {
 				if(args.isEmpty() && Property.index==property) {
 					type = VarType.BYTE;
@@ -411,6 +446,18 @@ public class PropertyExpression extends ExpressionNode {
 				result = CodegenResult.RESULT_IN_ACCUM;
 			}
 		}
+		else if(VarType.CSTR==targetExpr.getType() && targetExpr instanceof VarFieldExpression) {
+			CGCellsScope cScope = (CGCellsScope)((VarFieldExpression)targetExpr).getSymbol().getCGScope();
+			// Статический доступ
+			if(CGCells.Type.LABEL==cScope.getCells().getType()) {
+				CGCells cCells = new CGCells(((DataSymbol)cScope.getCells().getObject()).getSize());
+				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), VarType.SHORT, cCells, VarType.SHORT, null);
+			}
+			else { // Нет статической информайции (например константа передана в метод в качестве параметра)
+				cg.cstrLenToAcc(cgScope, cScope.getCells());
+			}
+			result = CodegenResult.RESULT_IN_ACCUM;
+		}
 		else if(null==enumScope && !targetExpr.getType().isEnum() && !targetExpr.getType().isClassType()) {
 			//TODO нужно проверить!
 			boolean isView = false;
@@ -448,8 +495,7 @@ public class PropertyExpression extends ExpressionNode {
 		else if(targetExpr.getType().isClassType() && !targetExpr.getType().isEnum()) {
 			if(Property.instanceId==property) {
 				//cg.cellsToAcc(cgScope, (CGCellsScope)targetExpr.getSymbol().getCGScope());
-				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), VarType.SHORT,
-								((CGCellsScope)targetExpr.getSymbol().getCGScope()).getCells(), VarType.SHORT, null);
+				cg.cellsToCells(cgScope, new CGCells(CGCells.Type.ACC), VarType.SHORT, targetExpr.getCells(), VarType.SHORT, null);
 				result = CodegenResult.RESULT_IN_ACCUM;
 			}
 			else if(Property.typeId==property) {

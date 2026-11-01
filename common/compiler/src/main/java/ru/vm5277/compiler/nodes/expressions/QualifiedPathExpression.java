@@ -783,7 +783,7 @@ public class QualifiedPathExpression extends ExpressionNode {
 	private boolean isProperty(ExpressionNode resolvedExpr, Property prop, boolean asMethod) {
 //		return true;
 		// Дополнительная проверка свойств, пример: this.length - мы должны убедиться что resolvedExpr имеет тип массива
-		if(Property.length==prop && !asMethod && resolvedExpr.getType().isArray()) {
+		if(Property.length==prop && !asMethod && (resolvedExpr.getType().isString() || resolvedExpr.getType().isArray())) {
 			return true;
 		}
 		else if(asMethod && (Property.index==prop || Property.item==prop || Property.size==prop)) {

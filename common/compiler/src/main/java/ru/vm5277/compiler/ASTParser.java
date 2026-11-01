@@ -85,19 +85,25 @@ public class ASTParser extends AstNode {
 		// Обработка импортов		
 		while (tb.match(J8BKeyword.IMPORT) && !tb.match(TokenType.EOF)) {
 			ImportNode importNode = new ImportNode(inst, tb);
+			ObjectTypeNode alreadyImported = inst.getImportedNodes().get(importNode.getImportFilePath());
 			imports.add(importNode);
-			
-			// Загрузка импортируемого файла
-			List<Token> importedTokens = fileImporter.importFile(importNode.getImportFilePath(), inst.getTabSize());
-			if(null==importedTokens) {
-				inst.getMessageContainer().add(new ErrorMessage("Imported file not found: " + importNode.getImportFilePath(), sp));
+			if(null!=alreadyImported) {
+				imported.add(alreadyImported);
 			}
-			else if(!importedTokens.isEmpty()) {
-				// Рекурсивный парсинг импортированного файла
-				ASTParser importedParser = new ASTParser(inst, basePath);
-				importedParser.parse(importedTokens);
-				if(null!=importedParser.getClazz()) {
-					imported.add(importedParser.getClazz());
+			else {
+				// Загрузка импортируемого файла
+				List<Token> importedTokens = fileImporter.importFile(importNode.getImportFilePath(), inst.getTabSize());
+				if(null==importedTokens) {
+					inst.getMessageContainer().add(new ErrorMessage("Imported file not found: " + importNode.getImportFilePath(), sp));
+				}
+				else if(!importedTokens.isEmpty()) {
+					// Рекурсивный парсинг импортированного файла
+					ASTParser importedParser = new ASTParser(inst, basePath);
+					importedParser.parse(importedTokens);
+					if(null!=importedParser.getClazz()) {
+						imported.add(importedParser.getClazz());
+						inst.getImportedNodes().put(importNode.getImportFilePath(), importedParser.getClazz());
+					}
 				}
 			}
 		}
@@ -230,26 +236,32 @@ public class ASTParser extends AstNode {
 				if(!importPath.isEmpty()) {
 					// Создаем виртуальный ImportNode для логирования
 					ImportNode importNode = new ImportNode(inst, tb, importPath);
+					ObjectTypeNode alreadyImported = inst.getImportedNodes().get(importNode.getImportFilePath());
 					imports.add(importNode);
-
-					// Преобразуем import path в путь к файлу
-					String fileRuntimePath = importPath.replace('.', File.separatorChar) + ".j8b";
-
-					// Загружаем и парсим файл
-					List<Token> importedTokens = fileImporter.importFile(fileRuntimePath, inst.getTabSize());
-					if(null==importedTokens) {
-						inst.getMessageContainer().add(new ErrorMessage("Imported file not found: " + fileRuntimePath, sp));
+					if(null!=alreadyImported) {
+						imported.add(alreadyImported);
 					}
 					else {
-						if(!importedTokens.isEmpty()) {
-							ASTParser importedParser = new ASTParser(inst, basePath);
-							importedParser.parse(importedTokens);
-							if(null!=importedParser.getClazz()) {
-								autoImported.add(importedParser.getClazz());
-							}
+						// Преобразуем import path в путь к файлу
+						String fileRuntimePath = importPath.replace('.', File.separatorChar) + ".j8b";
+
+						// Загружаем и парсим файл
+						List<Token> importedTokens = fileImporter.importFile(fileRuntimePath, inst.getTabSize());
+						if(null==importedTokens) {
+							inst.getMessageContainer().add(new ErrorMessage("Imported file not found: " + fileRuntimePath, sp));
 						}
 						else {
-							markWarning("Auto-import file not found or empty: " + fileRuntimePath);
+							if(!importedTokens.isEmpty()) {
+								ASTParser importedParser = new ASTParser(inst, basePath);
+								importedParser.parse(importedTokens);
+								if(null!=importedParser.getClazz()) {
+									autoImported.add(importedParser.getClazz());
+									inst.getImportedNodes().put(importNode.getImportFilePath(), importedParser.getClazz());
+								}
+							}
+							else {
+								markWarning("Auto-import file not found or empty: " + fileRuntimePath);
+							}
 						}
 					}
 				}

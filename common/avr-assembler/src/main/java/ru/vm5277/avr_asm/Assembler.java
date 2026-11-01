@@ -20,6 +20,11 @@
  * Проверить ADIW/SBIW rXX,const, rXX может быть только >=24
  */
 
+/*
+ * TODO:
+ * Запретить иснтрукции ld xl,x+ и подобные им, допустимы только ld xl,x
+ */
+
 package ru.vm5277.avr_asm;
 
 import java.io.BufferedWriter;

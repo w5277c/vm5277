@@ -24,8 +24,8 @@ J8BPROC_ARR_COPY8:
 ;Проверка и копирвание содержимого одномерного 8b массива
 ;в другой одномерный 8b массив
 ;IN: X-адрес заголовка SRC массива, ACCUM_L/H-SRC смещение
-;Y-адрес заголовка DST массива, TEMP_L/H-DST смещение
-;ACCUM_EL/EH-размер копируемых данных
+;TEMP_EL/EH-адрес заголовка DST массива,
+;TEMP_L/H-DST смещение, ACCUM_EL/EH-размер копируемых данных
 ;OUT: BoundsException
 ;MOD: Y,X,ACCUM_L/H,TEMP_L/H
 ;-----------------------------------------------------------
@@ -39,15 +39,18 @@ J8BPROC_ARR_COPY8:
 .ENDIF
 
 	PUSH_X													;Проверяем границы и вычисляем адрес ячейки для 2-го массива
-	MOVW XL,YL
+	MOVW XL,TEMP_EL
 	MOVW ACCUM_L,TEMP_L
 	MCALL _J8BPROC_ARR_OFFSET
-	MOVW YL,XL
+	MOVW TEMP_EL,XL
 	POP_X
 	BRTS J8BPROC_ARR_COPY8__END
 
 	MOVW TEMP_L,ACCUM_EL									;Копируем данные
-	MJMP OS_RAM_COPY16_NR
+	PUSH_Y
+	MOVW YL,TEMP_EL
+	MCALL OS_RAM_COPY16_NR
+	POP_Y
 
 J8BPROC_ARR_COPY8__END:
 	RET

@@ -142,7 +142,9 @@ public class CGClassScope extends CGScope {
 				// Если конструктор один, то код инициализации лежит прямо в конструкторе, а точка должна быть расположена в конце конструктора
 				// Если конструткоров несколько, то код инийиализации лежит отдельным блоком и мы точно знаем его точку выхода
 				if(1!=constrCntr) {
-					instInitCont.append(instInitExitLabel);
+					if(!instInitCont.contains(instInitExitLabel)) {
+						instInitCont.append(instInitExitLabel);
+					}
 				}
 
 				excs.setMethodEndLabel(instInitExitLabel);
@@ -313,6 +315,18 @@ public class CGClassScope extends CGScope {
 					}
 				}
 			}*/
+		}
+		
+		int constrCntr = 0;
+		CGMethodScope lastConstr = null;
+		for(CGMethodScope mScope : methods.values()) {
+			if(null==mScope.getType()) {
+				lastConstr = mScope;
+				constrCntr++;
+			}
+		}
+		if(1==constrCntr) {
+			lastConstr.getBlockScopes().get(0).getFooter().prepend(instInitExitLabel);
 		}
 	
 		return super.getSource();

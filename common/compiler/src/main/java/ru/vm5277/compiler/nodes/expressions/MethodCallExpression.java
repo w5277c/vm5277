@@ -254,7 +254,11 @@ public class MethodCallExpression extends ExpressionNode {
 			}
 			
 			if(result) {
-				isThisMethodCall = (scope.getThis()==cis);
+				// Не корректно
+				//isThisMethodCall = (scope.getThis()==cis);
+				isThisMethodCall = (null==targetExpr);
+				//TODO проверить варианты, в переменной может храниться текущий инстанс
+				
 				type = symbol.getType();
 				symbol.setCGScope(cgScope);
 
@@ -585,7 +589,7 @@ public class MethodCallExpression extends ExpressionNode {
 					rightCells = new CGCells(((LiteralExpression)codeEn).getNumValue());
 				}
 				else if(codeEn.getSymbol().getCGScope() instanceof CGCellsScope) {
-					rightCells = ((CGCellsScope)codeEn.getSymbol().getCGScope()).getCells();
+					rightCells = codeEn.getCells();
 				}
 				else {
 					throw new CompileException("СOPMILER_BUG: Unsupported arg expression:'" + codeEn.toString() + "' for method: '" + signature + "'");
@@ -640,6 +644,10 @@ public class MethodCallExpression extends ExpressionNode {
 			if(targetExpr instanceof VarFieldExpression) {
 				CGCellsScope cScope = (CGCellsScope)((VarFieldExpression)targetExpr).getSymbol().getCGScope();
 				cg.classIdToAcc(cgScope, cScope.getCells());
+				result = CodegenResult.RESULT_IN_ACCUM;
+			}
+			else if(targetExpr instanceof ThisExpression) {
+				cg.thisToAcc(cgScope);
 				result = CodegenResult.RESULT_IN_ACCUM;
 			}
 			else {
@@ -942,7 +950,7 @@ public class MethodCallExpression extends ExpressionNode {
 										}
 										if(null!=argExpr.getSymbol() && argExpr.getSymbol().getCGScope() instanceof CGCellsScope) {
 											argExpr.codeGen(cg, false, newExcs);
-											CGCells rightCells = ((CGCellsScope)argExpr.getSymbol().getCGScope()).getCells();
+											CGCells rightCells = argExpr.getCells();
 											if(null!=rightCells) {
 												cg.cellsToCells(argExpr.getCGScope(), leftCells, null, rightCells, null, null);
 												optimized = true;
@@ -1029,8 +1037,7 @@ public class MethodCallExpression extends ExpressionNode {
 										}
 									}
 
-									cg.cellsToCells(cgScope, leftCells, rightExpr.getType(),
-													((CGCellsScope)rightExpr.getSymbol().getCGScope()).getCells(), rightExpr.getType(), castType);
+									cg.cellsToCells(cgScope, leftCells, rightExpr.getType(), rightExpr.getCells(), rightExpr.getType(), castType);
 								}
 								catch(Exception ex) {
 									//TODO генерация не учитывает что регистры аккумулятора могут быть использованы точечно, что не может сделать targetExpr.codeGen(cg, true, excs);
@@ -1383,11 +1390,17 @@ public class MethodCallExpression extends ExpressionNode {
 						// Выполняем зависимость
 						argExpr.codeGen(cg, false, excs);
 						LiteralExpression le = (LiteralExpression)argExpr;
-						cg.pushConst(argExpr.getCGScope(), varSize, le.getType().isFixedPoint() ? le.getFixedValue() : le.getNumValue(), le.getType().isFixedPoint());
+						if(VarType.CSTR!=argExpr.getType()) {
+							cg.pushConst(	argExpr.getCGScope(), varSize, le.getType().isFixedPoint() ? le.getFixedValue() : le.getNumValue(),
+											le.getType().isFixedPoint());
+						}
+						else {
+							cg.pushCells(cgs, 0, new CGCells(cg.defineData(CGScope.genId(), -1, le.getStringValue())));
+						}
 					}
 					else if(argExpr instanceof VarFieldExpression) {
 						argExpr.codeGen(cg, false, excs);
-						cg.pushCells(argExpr.getCGScope(), varSize, ((CGCellsScope)argExpr.getSymbol().getCGScope()).getCells());
+						cg.pushCells(argExpr.getCGScope(), varSize, argExpr.getCells());
 					}
 					else if(argExpr instanceof MethodReferenceExpression) {
 						argExpr.codeGen(cg, false, excs);

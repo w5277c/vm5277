@@ -16,14 +16,20 @@
 package ru.vm5277.common.cg;
 
 public class DataSymbol {
+	private int				resId;
 	private	String			label;
 	private	int				size;
 	private	Object			value;
 	
-	public DataSymbol(String label, int size, Object value) {
+	public DataSymbol(int resId, String label, int size, Object value) {
+		this.resId = resId;
 		this.label = label;
 		this.size = size;
 		this.value = value;
+	}
+	
+	public int getResId() {
+		return resId;
 	}
 	
 	public String getLabel() {

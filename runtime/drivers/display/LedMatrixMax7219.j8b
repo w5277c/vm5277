@@ -59,7 +59,7 @@ public class LedMatrixMax7219 implements GraphicsDisplay {
 		Gpio.setHigh(csPort);
 		Gpio.modeOut(csPort);
 
-		iface = new SpiSwHd(dinPort, clkPort, true, 0, false, false, false);
+		iface = new SpiSwHd(dinPort, dinPort, clkPort, true, 0, false, false, false);
 
 		init();
 	}

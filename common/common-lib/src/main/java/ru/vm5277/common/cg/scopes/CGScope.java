@@ -91,11 +91,28 @@ public class CGScope extends CGIContainer {
 	public void swap(CGScope cgScope1, CGScope cgScope2) throws CompileException {
 		int index1 = items.indexOf(cgScope1);
 		if(-1==index1) {
-			throw new CompileException("COMPILER BUG: CGScope " + cgScope1 + " not found in parent");
+			for(int i=0; i<items.size(); i++) {
+				CGItem item = items.get(i);
+				if(item instanceof CGScope && cgScope1.getResId()==((CGScope)item).getResId()) {
+					index1 = i;
+				}
+			}
+			if(-1==index1) {
+				throw new CompileException("COMPILER BUG: CGScope " + cgScope1 + " not found in parent");
+			}
 		}
 		int index2 = items.indexOf(cgScope2);
 		if(-1==index2) {
-			throw new CompileException("COMPILER BUG: CGScope " + cgScope2 + " not found in parent");
+			for(int i=0; i<items.size(); i++) {
+				CGItem item = items.get(i);
+				if(item instanceof CGScope && cgScope2.getResId()==((CGScope)item).getResId()) {
+					index2 = i;
+				}
+			}
+			if(-1==index2) {
+				throw new CompileException("COMPILER BUG: CGScope " + cgScope2 + " not found in parent");
+			}
+			
 		}
 		items.set(index1, cgScope2);
 		items.set(index2, cgScope1);

@@ -52,7 +52,10 @@ public class Binary {
 		CGIContainer cont = new CGIContainer("binary:and");
 		if(index<size) {
 			if(rightIsConstant) {
-				cont.append(new CGIRAsm("andi", dstReg, ""+handler.action(cont, index, null)));
+				long k=handler.action(cont, index, null);
+				if(0xff!=k) {
+					cont.append(new CGIRAsm("andi", dstReg, ""+k));
+				}
 			}
 			else {
 				cont.append(new CGIRAsm("and", dstReg, "r"+handler.action(cont, index, null)));
@@ -68,14 +71,14 @@ public class Binary {
 		CGIContainer cont = new CGIContainer("binary:or");
 		if(index<size) {
 			if(rightIsConstant) {
-				cont.append(new CGIRAsm("ori", dstReg, ""+handler.action(cont, index, null)));
+				long k = handler.action(cont, index, null);
+				if(0!=k) {
+					cont.append(new CGIRAsm("ori", dstReg, ""+k));
+				}
 			}
 			else {
 				cont.append(new CGIRAsm("or", dstReg, "r"+handler.action(cont, index, null)));
 			}
-		}
-		else {
-			cont.append(new CGIRAsm("ori", dstReg, "0"));
 		}
 		return cont;
 	}

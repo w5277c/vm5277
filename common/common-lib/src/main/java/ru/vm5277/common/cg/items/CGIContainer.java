@@ -76,6 +76,10 @@ public class CGIContainer extends CGItem {
 		}
 	}
 
+	public boolean contains(CGItem item) {
+		return items.contains(item);
+	}
+	
 	public void remove(CGItem item)  {
 		items.remove(item);
 	}

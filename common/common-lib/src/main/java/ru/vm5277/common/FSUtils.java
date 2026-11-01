@@ -17,6 +17,7 @@
 package ru.vm5277.common;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -25,7 +26,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -360,6 +363,29 @@ public class FSUtils {
 	
 	public static String getHomeDir() {
 		return System.getProperty("user.home");
+	}
+	
+	public static byte[] loadResourceFromUrl(String urlString, Path projectRoot) throws Exception {
+		if(!urlString.contains("://")) {
+			return Files.readAllBytes(projectRoot.resolve(urlString).normalize());
+		}
+
+		URI uri = new URI(urlString);
+		if("file".equalsIgnoreCase(uri.getScheme())) {
+			return Files.readAllBytes(Paths.get(uri));
+		}
+
+		try(InputStream is = uri.toURL().openStream(); ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+			byte[] data = new byte[256];
+			int nRead;
+
+			while((nRead=is.read(data, 0, data.length))!=-1) {
+				buffer.write(data, 0, nRead);
+			}
+
+			buffer.flush();
+			return buffer.toByteArray();
+		}
 	}
 }
 

@@ -30,6 +30,7 @@ public class System {
 	public static native void outHex(int i);
 	public static native void outHex(byte[] bytes);
 	public static native void outHex(byte[] bytes, short offset, short len) throws BoundsException;
+	public static native void outHex(FlashData fData);
 
 	public static native boolean hasInput();	// Если возвращаемый тип boolean, то результат во флаге нуля (флаг Z для AVR)
 	public static native byte in();

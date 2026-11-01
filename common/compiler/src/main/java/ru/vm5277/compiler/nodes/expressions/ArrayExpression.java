@@ -251,7 +251,7 @@ public class ArrayExpression extends ExpressionNode {
 					arrCells.setIndexConst(i, (int)((LiteralExpression)indexExpr).getNumValue());
 				}
 				else if(indexExpr instanceof VarFieldExpression) {
-					arrCells.setIndexCells(i, ((CGCellsScope)indexExpr.getSymbol().getCGScope()).getCells());
+					arrCells.setIndexCells(i, indexExpr.getCells());
 				}
 			}
 		}
@@ -287,8 +287,7 @@ public class ArrayExpression extends ExpressionNode {
 							try {
 								VarFieldExpression ve = (VarFieldExpression)indexExpr;
 								if(CodegenResult.ACCUM_USED==indexExpr.codeGen(cg, false, excs)) result = CodegenResult.ACCUM_USED;
-								//cg.pushCells(ve.getCGScope(), 0x02, ((CGCellsScope)ve.getSymbol().getCGScope()).getCells());
-								cg.pushCells(cgScope, 0x02, ((CGCellsScope)ve.getSymbol().getCGScope()).getCells());
+								cg.pushCells(cgScope, 0x02, ve.getCells());
 								optimized = true;
 							}
 							catch(Exception ex) {
@@ -386,7 +385,7 @@ public class ArrayExpression extends ExpressionNode {
 					arrCells.setIndexConst(i, (int)((LiteralExpression)indexExpr).getNumValue());
 				}
 				else if(indexExpr instanceof VarFieldExpression) {
-					arrCells.setIndexCells(i, ((CGCellsScope)indexExpr.getSymbol().getCGScope()).getCells());
+					arrCells.setIndexCells(i, indexExpr.getCells());
 				}
 			}
 		}
@@ -415,7 +414,7 @@ public class ArrayExpression extends ExpressionNode {
 						if(indexExpr instanceof VarFieldExpression) {
 							try {
 								VarFieldExpression ve = (VarFieldExpression)indexExpr;
-								cg.pushCells(ve.getCGScope(), 0x02, ((CGCellsScope)ve.getSymbol().getCGScope()).getCells());
+								cg.pushCells(ve.getCGScope(), 0x02, ve.getCells());
 								optimized = true;
 							}
 							catch(Exception ex) {
